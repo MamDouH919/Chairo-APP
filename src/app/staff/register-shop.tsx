@@ -10,6 +10,7 @@ import { Button, Card, Icon, Row, Screen, ScreenHeader, Stack, Text, TextField }
 import { ar } from '@/i18n/ar';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { queryClient } from '@/lib/query-client';
 import { ltr, normalizeEgyptPhone, toE164 } from '@/lib/format';
 import { useMode } from '@/stores/mode';
 import { Box } from '@/components/gluestack/box';
@@ -71,7 +72,10 @@ export default function RegisterShop() {
         phone: phone ? toE164(phone) : null,
       }),
     onSuccess: async () => {
-      await useMode.getState().resolve({ intent: 'barber' });
+      await Promise.all([
+        useMode.getState().resolve({ intent: 'barber' }),
+        queryClient.invalidateQueries({ queryKey: ['shops'] }),
+      ]);
       router.replace('/');
     },
   });

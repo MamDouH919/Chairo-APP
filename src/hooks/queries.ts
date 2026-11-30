@@ -111,6 +111,7 @@ export function useInvalidateBookings() {
       qc.invalidateQueries({ queryKey: qk.allBookings() }),
       qc.invalidateQueries({ queryKey: qk.allBookingDetails() }),
       qc.invalidateQueries({ queryKey: ['availability'] }),
+      qc.invalidateQueries({ queryKey: ['shops'] }), // shop page / cards show "next free"
       qc.invalidateQueries({ queryKey: qk.notifications() }),
       qc.invalidateQueries({ queryKey: qk.record() }),
     ]);
