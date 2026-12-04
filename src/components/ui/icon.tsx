@@ -11,6 +11,8 @@ export interface IconProps extends Omit<LucideProps, 'color' | 'size'> {
   size?: keyof typeof iconSize | number;
   tone?: TextTone;
   className?: string;
+  /** solid shape in the icon's own color; a `fill-*` class doesn't reach Lucide's paths on native */
+  filled?: boolean;
 }
 
 /** Native-only a11y props; on web the SVG gets aria-hidden instead. */
@@ -20,13 +22,14 @@ const hidden =
     : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
 /** One icon family (Lucide), one stroke width, sizes from tokens. Decorative by default. */
-export function Icon({ icon, size = 'md', tone = 'text', className, ...rest }: IconProps) {
+export function Icon({ icon, size = 'md', tone = 'text', className, filled, ...rest }: IconProps) {
   return (
     <GIcon
       as={icon}
       size={typeof size === 'number' ? size : iconSize[size]}
       strokeWidth={iconStroke}
       className={`${TONE_TEXT[tone]} ${className ?? ''}`}
+      {...(filled && { fill: 'currentColor' })}
       {...hidden}
       {...(rest as object)}
     />

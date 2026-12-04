@@ -3,9 +3,6 @@ import { CircleAlert, CircleCheck, WifiOff, type LucideIcon } from 'lucide-react
 import { useEffect, useSyncExternalStore } from 'react';
 import { type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
-  FadeInUp,
-  ZoomIn,
-  FadeOutUp,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -20,7 +17,7 @@ import { Box } from '@/components/gluestack/box';
 
 import { ar } from '@/i18n/ar';
 import { errorCode, errorMessage } from '@/lib/errors';
-import { elevation, motion, radius, space, useTheme } from '@/theme';
+import { elevation, entering, exiting, motion, radius, space, useTheme } from '@/theme';
 
 import { Button } from './button';
 import { Icon } from './icon';
@@ -44,7 +41,7 @@ export function Skeleton({
   const reduce = useReducedMotion();
   const o = useSharedValue(1);
   useEffect(() => {
-    if (!reduce) o.value = withRepeat(withTiming(0.45, { duration: 800 }), -1, true);
+    if (!reduce) o.value = withRepeat(withTiming(0.45, { duration: motion.pulse }), -1, true);
   }, [reduce, o]);
   const anim = useAnimatedStyle(() => ({ opacity: o.value }));
   // dynamic dimensions come from callers, so they stay as style; the fill is a token class
@@ -65,7 +62,7 @@ export function EmptyState({
   return (
     <Box className="items-center gap-2 px-5 py-12">
       <AView
-        entering={ZoomIn.duration(motion.base)}
+        entering={entering.zoom()}
         className="mb-2 h-18 w-18 items-center justify-center rounded-full bg-secondary">
         <Icon icon={icon} size="xl" tone="primary" />
       </AView>
@@ -132,8 +129,8 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <AView
-      entering={FadeInUp.duration(220)}
-      exiting={FadeOutUp.duration(160)}
+      entering={entering.drop()}
+      exiting={exiting.lift()}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       pointerEvents="none"
@@ -170,8 +167,8 @@ export function ToastHost() {
   return (
     <AView
       key={current.id}
-      entering={FadeInUp.duration(220)}
-      exiting={FadeOutUp.duration(160)}
+      entering={entering.drop()}
+      exiting={exiting.lift()}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       className="absolute inset-x-4 z-100 max-w-140 flex-row items-center gap-3 self-center rounded-lg bg-ink p-4"

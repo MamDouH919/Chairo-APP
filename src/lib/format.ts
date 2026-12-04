@@ -77,3 +77,33 @@ export function timeAgo(iso: string) {
   const d = Math.round(h / 24);
   return d === 1 ? 'امبارح' : `من ${d} يوم`;
 }
+
+/** "حلاقة + دقن" — all services of a booking (falls back to the single main service). */
+export const serviceLabel = (b: {
+  service?: { name: string } | null;
+  services?: { name: string }[];
+}): string => (b.services?.length ? b.services.map((s) => s.name).join(' + ') : (b.service?.name ?? '—'));
+
+/** Written by the API to record how or why it cancelled; not something a person typed. */
+const INTERNAL_CANCEL_REASON = /^(action-link|whatsapp|account deleted|account banned: .*)$/s;
+
+/** Why a booking was cancelled, ready to show. Null when it isn't cancelled or nobody gave a reason. */
+export function cancelReasonText(b: { status: string; cancelReason: string | null }): string | null {
+  const reason = b.cancelReason?.trim();
+  if (b.status !== 'CANCELLED' || !reason || INTERNAL_CANCEL_REASON.test(reason)) return null;
+  return ar.bookings.systemCancelReasons[reason] ?? reason;
+}
+
+/** For matching typed Arabic: hamza, ta marbuta and alef maqsura spellings count as the same. */
+export const searchable = (text: string) =>
+  text
+    .trim()
+    .toLowerCase()
+    .replace(/[ً-ْـ]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه');
+
+/** 850 → "850 م", 3200 → "3.2 كم" */
+export const formatDistance = (m: number) =>
+  m < 1000 ? `${Math.round(m / 50) * 50} م` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} كم`;

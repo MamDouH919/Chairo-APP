@@ -65,7 +65,14 @@ export const useMode = create<ModeState>((set, get) => ({
 
     let memberships: StaffMembership[];
     try {
-      const ctx = await queryClient.fetchQuery({ queryKey: staffKey(), queryFn: api.staff.context, staleTime: 0 });
+      const ctx = await queryClient.fetchQuery({
+        queryKey: staffKey(),
+        queryFn: api.staff.context,
+        staleTime: 0,
+        // the default would pause while offline and never reach the fallback below
+        networkMode: 'always',
+        retry: 1,
+      });
       memberships = ctx.memberships;
     } catch {
       // Offline or the API is down: trust what this device last saw rather than kicking a barber out of his shop.

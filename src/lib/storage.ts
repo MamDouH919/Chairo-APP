@@ -21,7 +21,13 @@ export const StorageKeys = {
   refreshToken: 'chairo.refreshToken',
   user: 'chairo.user',
   deviceId: 'chairo.deviceId',
+  /** the customer's city: { city, manual } */
+  place: 'chairo.place',
   policyAccepted: 'chairo.policyAccepted',
   /** last mode + shop, per user (kept across sign-out so a barber reopens in his shop) */
   mode: (userId: string) => `chairo.mode.${userId}`,
+  /** bookings whose rating popup was closed, per user: it never opens on its own for them again */
+  reviewsDismissed: (userId: string) => `chairo.reviewsDismissed.${userId}`,
+  /** reviews the owner reported, per user: the API doesn't say who reported */
+  reviewsReported: (userId: string) => `chairo.reviewsReported.${userId}`,
 } as const;

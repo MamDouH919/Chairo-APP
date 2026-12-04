@@ -21,6 +21,7 @@ import {
   toast,
 } from '@/components/ui';
 import { useAvailability, useBooking, useInvalidateBookings, useMyRecord, useShop } from '@/hooks/queries';
+import { useTransitionEnd } from '@/hooks/use-transition-end';
 import { ar } from '@/i18n/ar';
 import { api, type Slot } from '@/lib/api';
 import { localDate } from '@/lib/dates';
@@ -31,6 +32,7 @@ import { Box } from '@/components/gluestack/box';
 
 export default function Reschedule() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const arrived = useTransitionEnd();
   const bookingQ = useBooking(id);
   const b = bookingQ.data;
   const shopQ = useShop(b?.shop.slug ?? '');
@@ -43,9 +45,15 @@ export default function Reschedule() {
   const [tooLate, setTooLate] = useState(false);
 
   const barberId = pickedBarber ?? b?.barber.id;
+  // every service of the booking (older bookings only have the one main service)
+  const bookedIds = b?.services?.length
+    ? b.services.flatMap((s) => s.serviceId ?? [])
+    : b?.service
+      ? [b.service.id]
+      : [];
   const today = localDate(new Date(), b?.shop.timezone ?? 'Africa/Cairo');
   const date = sameDayOnly ? today : (pickedDate ?? (b ? localDate(b.startsAt, b.shop.timezone) : today));
-  const availability = useAvailability(b?.shop.slug ?? '', { serviceId: b?.service?.id, barberId, date });
+  const availability = useAvailability(b?.shop.slug ?? '', { serviceIds: bookedIds, barberId, date });
   const invalidate = useInvalidateBookings();
 
   const save = useMutation({
@@ -72,10 +80,11 @@ export default function Reschedule() {
 
   const header = <ScreenHeader title={ar.bookings.reschedule} />;
   const error = bookingQ.error ?? shopQ.error;
-  if (!b || !shop) {
+  // the day strip and slot grid are many controls: they mount once the screen has arrived
+  if (!arrived || !b || !shop) {
     return (
       <Screen header={header}>
-        {error ? (
+        {error && (!b || !shop) ? (
           <ErrorState
             error={error}
             onRetry={() => {
@@ -117,7 +126,7 @@ export default function Reschedule() {
   }
 
   const tz = b.shop.timezone;
-  const team = shop.barbers.filter((x) => x.acceptsBookings && x.services.some((o) => o.serviceId === b.service?.id));
+  const team = shop.barbers.filter((x) => x.acceptsBookings && bookedIds.every((id) => x.services.some((o) => o.serviceId === id)));
 
   return (
     <Screen

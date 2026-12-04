@@ -127,32 +127,6 @@ export const type = {
 } as const;
 export type TypeVariant = keyof typeof type;
 
-/**
- * Motion tokens — one rhythm for the whole app. Durations scale with distance: `press` for touch
- * feedback, `fast` for exits and small state changes, `base` for most transitions, `slow` for entrances.
- * Exits use `fast` so leaving always feels quicker than arriving.
- */
-export const motion = {
-  press: 120,
-  fast: 180,
-  base: 260,
-  slow: 380,
-  /** delay between consecutive items entering a list */
-  stagger: 45,
-  /** items past this index enter together, so long lists never keep the user waiting */
-  staggerCap: 6,
-} as const;
-
-/** Spring presets (Reanimated `withSpring`). Interruptible by nature: a new target just retargets. */
-export const springs = {
-  /** touch feedback: quick, barely any overshoot */
-  press: { damping: 18, stiffness: 320, mass: 0.6 },
-  /** selection indicators (tab lens, segmented thumb) */
-  select: { damping: 20, stiffness: 220, mass: 0.8 },
-  /** large surfaces (sheets): settles without bouncing */
-  sheet: { damping: 28, stiffness: 280, mass: 0.9 },
-} as const;
-
 /** Soft, low-spread elevation. Solid surfaces only: Android `elevation` draws artifacts through translucent fills. */
 export const elevation = (c: Colors, level: 1 | 2 = 1) => ({
   shadowColor: c.shadow,

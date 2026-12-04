@@ -65,7 +65,6 @@ export default function Sessions() {
   return (
     <Screen
       header={header}
-      refreshing={q.isRefetching}
       onRefresh={() => q.refetch()}
       footer={<Button label={ar.sessions.logoutAll} variant="danger" onPress={() => setAskLogoutAll(true)} />}>
       <Stack className="gap-4">

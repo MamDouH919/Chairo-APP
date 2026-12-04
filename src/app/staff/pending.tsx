@@ -29,7 +29,6 @@ export default function Pending() {
   return (
     <Screen
       header={<StaffTopBar right={<AvatarMenuButton size={40} />} />}
-      refreshing={checking}
       onRefresh={recheck}
       footer={<Button label={ar.staff.asCustomer} icon={UserRound} variant="outline" onPress={switchToCustomerMode} />}>
       <Stack className="gap-6 pt-12">

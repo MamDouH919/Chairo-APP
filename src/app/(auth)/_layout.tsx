@@ -1,7 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { stackTransitions } from '@/lib/transitions';
-import { useTheme } from '@/theme';
+import { stackTransitions, useTheme } from '@/theme';
 
 export default function AuthLayout() {
   const { colors } = useTheme();

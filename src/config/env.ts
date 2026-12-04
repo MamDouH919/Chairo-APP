@@ -7,12 +7,5 @@ if (!apiUrl) {
 
 export const env = {
   apiUrl,
-  /** Extra shops pinned on Home on top of the city search. Comma-separated slugs. */
-  featuredSlugs: (process.env.EXPO_PUBLIC_FEATURED_SLUGS ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
-  /** City whose shops Home lists (matches the shop's `city` text). */
-  city: process.env.EXPO_PUBLIC_CITY?.trim() || 'بنها',
   timezone: 'Africa/Cairo',
 } as const;

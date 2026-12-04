@@ -3,8 +3,8 @@ import { Award, MapPin, Star } from 'lucide-react-native';
 
 import { Box } from '@/components/gluestack/box';
 import { ar } from '@/i18n/ar';
-import type { PublicShop } from '@/lib/api';
-import { formatPrice, formatRating } from '@/lib/format';
+import type { PublicShop, ShopListItem } from '@/lib/api';
+import { formatDistance, formatPrice, formatRating } from '@/lib/format';
 import { radius } from '@/theme';
 
 import { ShopCover } from './shop-cover';
@@ -13,8 +13,8 @@ import { Badge, Button, Card, Icon, PressableScale, Row, Skeleton, Text } from '
 export const minPrice = (shop: PublicShop) =>
   shop.services.length ? Math.min(...shop.services.map((s) => s.priceEgp)) : null;
 
-export function ShopCard({ shop }: { shop: PublicShop }) {
-  const from = minPrice(shop);
+export function ShopCard({ shop }: { shop: ShopListItem }) {
+  const from = shop.priceFrom;
   const place = [shop.area, shop.city].filter(Boolean).join('، ');
 
   // The card opens the shop; "احجز" is a sibling (not a child) so a button never nests inside a button.
@@ -29,7 +29,7 @@ export function ShopCard({ shop }: { shop: PublicShop }) {
         <Box className="overflow-hidden rounded-lg">
           <ShopCover name={shop.name} url={shop.coverUrl} height={156} />
           <Row className="absolute start-2.5 top-2.5 h-7.5 gap-1 rounded-full bg-card px-3">
-            <Icon icon={Star} size={14} tone="accent" className="fill-accent-foreground" />
+            <Icon icon={Star} size={14} tone="accent" filled />
             <Text variant="label">{formatRating(shop.ratingAvg)}</Text>
             <Text variant="caption" tone="textSubtle">
               ({shop.ratingCount})
@@ -50,6 +50,7 @@ export function ShopCard({ shop }: { shop: PublicShop }) {
             <Icon icon={MapPin} size={14} tone="textSubtle" />
             <Text variant="caption" tone="textMuted" numberOfLines={1} className="shrink">
               {place}
+              {shop.distanceM != null ? ` · ${formatDistance(shop.distanceM)}` : ''}
               {from != null ? ` · ${ar.shop.from} ${formatPrice(from)}` : ''}
             </Text>
           </Row>

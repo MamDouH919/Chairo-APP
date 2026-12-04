@@ -11,25 +11,29 @@ import {
   ErrorState,
   Icon,
   IconButton,
+  ListReveal,
   LoadMore,
   PressableScale,
-  Reveal,
   Row,
   Screen,
   Skeleton,
   Stack,
   Text,
 } from '@/components/ui';
-import { qk, useNotifications } from '@/hooks/queries';
+import { qk, useNotifications, usePendingReviews } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
 import { api, type AppNotification } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
-import { radius } from '@/theme';
+import { useReviewPrompt } from '@/stores/review-prompt';
+import { radius, space } from '@/theme';
+
+const NotificationGap = () => <Box className="h-2" />;
 
 export default function Notifications() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const q = useNotifications();
+  const pendingReviews = usePendingReviews().data;
   const refresh = () => qc.invalidateQueries({ queryKey: qk.notifications() });
 
   const markAll = useMutation({ mutationFn: api.notifications.markAllRead, onSuccess: refresh });
@@ -39,7 +43,9 @@ export default function Notifications() {
   const open = (n: AppNotification) => {
     if (!n.readAt) markOne.mutate(n.id);
     const bookingId = typeof n.data?.bookingId === 'string' ? n.data.bookingId : null;
-    if (bookingId) router.push({ pathname: '/booking/[id]', params: { id: bookingId } });
+    const toReview = n.type === 'REVIEW_PROMPT' && pendingReviews?.find((p) => p.bookingId === bookingId);
+    if (toReview) useReviewPrompt.getState().open(toReview);
+    else if (bookingId) router.push({ pathname: '/booking/[id]', params: { id: bookingId } });
   };
 
   return (
@@ -60,10 +66,18 @@ export default function Notifications() {
           )}
         </Row>
       }
-      refreshing={q.isRefetching}
-      onRefresh={() => q.refetch()}>
-      <Box className="pt-4">
-        {q.isPending ? (
+      onRefresh={() => q.refetch()}
+      contentStyle={{ paddingTop: space.lg }}
+      list={{
+        data: q.data ?? [],
+        keyExtractor: (n) => n.id,
+        renderItem: ({ item, index }) => (
+          <ListReveal index={index}>
+            <NotificationItem n={item} onPress={() => open(item)} />
+          </ListReveal>
+        ),
+        ItemSeparatorComponent: NotificationGap,
+        ListEmptyComponent: q.isPending ? (
           <Stack>
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} height={84} radius={radius.xl} />
@@ -71,20 +85,16 @@ export default function Notifications() {
           </Stack>
         ) : !q.data ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
-        ) : q.data.length === 0 ? (
-          <EmptyState icon={Bell} title={ar.notifications.empty} hint={ar.notifications.emptyHint} />
         ) : (
-          <Stack className="gap-2">
-            {q.data.map((n, i) => (
-              <Reveal key={n.id} index={i}>
-                <NotificationItem n={n} onPress={() => open(n)} />
-              </Reveal>
-            ))}
+          <EmptyState icon={Bell} title={ar.notifications.empty} hint={ar.notifications.emptyHint} />
+        ),
+        ListFooterComponent: q.data?.length ? (
+          <Box className="pt-2">
             <LoadMore query={q} />
-          </Stack>
-        )}
-      </Box>
-    </Screen>
+          </Box>
+        ) : undefined,
+      }}
+    />
   );
 }
 

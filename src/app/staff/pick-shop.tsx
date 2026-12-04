@@ -2,7 +2,7 @@ import { UserRound } from 'lucide-react-native';
 
 import { StaffTopBar } from '@/components/staff-top-bar';
 import { AvatarMenuButton, openShop, ShopOption, switchToCustomerMode } from '@/components/mode-menu';
-import { Button, Screen, Stack, Text } from '@/components/ui';
+import { Button, Reveal, Screen, Stack, Text } from '@/components/ui';
 import { ar } from '@/i18n/ar';
 import { activeMemberships } from '@/lib/landing';
 import { useMode } from '@/stores/mode';
@@ -22,8 +22,10 @@ export default function PickShop() {
           <Text tone="textMuted">{ar.staff.pickHint}</Text>
         </Stack>
         <Stack className="gap-3">
-          {shops.map((m) => (
-            <ShopOption key={m.shopId} m={m} onPress={() => void openShop(m.shopId)} />
+          {shops.map((m, i) => (
+            <Reveal key={m.shopId} index={i}>
+              <ShopOption m={m} onPress={() => void openShop(m.shopId)} />
+            </Reveal>
           ))}
         </Stack>
       </Stack>

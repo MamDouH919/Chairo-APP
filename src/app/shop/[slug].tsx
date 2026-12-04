@@ -31,6 +31,7 @@ import {
   useScrollY,
 } from '@/components/ui';
 import { useShop } from '@/hooks/queries';
+import { useTransitionEnd } from '@/hooks/use-transition-end';
 import { ar } from '@/i18n/ar';
 import type { PublicShop } from '@/lib/api';
 import { formatDuration, formatPrice, formatRating } from '@/lib/format';
@@ -44,6 +45,7 @@ export default function ShopScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const shop = useShop(slug);
   const insets = useSafeAreaInsets();
+  const arrived = useTransitionEnd();
 
   const book = (params: { serviceId?: string; barberId?: string } = {}) =>
     router.push({ pathname: '/book/[slug]', params: { slug, ...params } });
@@ -58,7 +60,16 @@ export default function ShopScreen() {
     </Box>
   );
 
-  if (shop.isPending) {
+  if (shop.isError) {
+    return (
+      <Screen header={<Box style={{ height: insets.top + 64 }} />} headerDivider={false} overlay={back}>
+        <ErrorState error={shop.error} onRetry={() => shop.refetch()} />
+      </Screen>
+    );
+  }
+
+  // the page is heavy: while it slides in, show the placeholder even if the data is already cached
+  if (shop.isPending || !arrived) {
     return (
       <Screen header={<Box />} padded={false} headerDivider={false} overlay={back}>
         <Skeleton height={COVER_H} radius={0} />
@@ -70,14 +81,6 @@ export default function ShopScreen() {
       </Screen>
     );
   }
-  if (shop.isError) {
-    return (
-      <Screen header={<Box style={{ height: insets.top + 64 }} />} headerDivider={false} overlay={back}>
-        <ErrorState error={shop.error} onRetry={() => shop.refetch()} />
-      </Screen>
-    );
-  }
-
   const s = shop.data;
   return (
     <Screen
@@ -172,7 +175,7 @@ function Header({ shop: s }: { shop: PublicShop }) {
           className="items-center rounded-lg px-3 py-2"
           accessibilityLabel={`تقييم ${formatRating(s.ratingAvg)}، ${ar.home.reviews(s.ratingCount)}`}>
           <Row className="gap-1">
-            <Icon icon={Star} size={16} tone="accent" className="fill-accent-foreground" />
+            <Icon icon={Star} size={16} tone="accent" filled />
             <Text variant="bodyStrong">{formatRating(s.ratingAvg)}</Text>
           </Row>
           <Text variant="overline" tone="textSubtle">
@@ -271,7 +274,7 @@ function Team({ shop, onPick }: { shop: PublicShop; onPick: (id: string) => void
             accessibilityLabel={`${b.displayName}، تقييم ${formatRating(b.ratingAvg)}`}
             className="py-3">
             <Row className="gap-3">
-              <Avatar name={b.displayName} />
+              <Avatar name={b.displayName} url={b.photoUrl} />
               <Box className="flex-1">
                 <Text variant="bodyStrong">{b.displayName}</Text>
                 <Text variant="caption" tone="textSubtle" numberOfLines={1}>
@@ -279,7 +282,7 @@ function Team({ shop, onPick }: { shop: PublicShop; onPick: (id: string) => void
                 </Text>
               </Box>
               <Row className="gap-1">
-                <Icon icon={Star} size={14} tone="accent" className="fill-accent-foreground" />
+                <Icon icon={Star} size={14} tone="accent" filled />
                 <Text variant="label">{formatRating(b.ratingAvg)}</Text>
               </Row>
             </Row>

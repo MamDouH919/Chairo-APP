@@ -1,7 +1,7 @@
 import { CalendarX2, Check, Users } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { ScrollView } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
 
 import { Box } from '@/components/gluestack/box';
@@ -11,7 +11,7 @@ import { ar } from '@/i18n/ar';
 import type { Availability, PublicBarber, PublicShop, Slot } from '@/lib/api';
 import { addDays, localDate, weekdayOf } from '@/lib/dates';
 import { formatDayMonth, formatDuration, formatPrice, formatRating, formatTime, formatWeekday } from '@/lib/format';
-import { hitTarget, radius } from '@/theme';
+import { entering, hitTarget, radius } from '@/theme';
 
 import { Avatar, Chip, EmptyState, ErrorState, Icon, Row, Skeleton, Stack, Text } from './ui';
 
@@ -56,6 +56,7 @@ function OptionRow({
   trailing,
   leading,
   disabled,
+  multi,
 }: {
   selected: boolean;
   onPress: () => void;
@@ -64,10 +65,12 @@ function OptionRow({
   trailing?: string;
   leading?: React.ReactNode;
   disabled?: boolean;
+  /** several rows can be on at once: a square checkbox instead of a round radio */
+  multi?: boolean;
 }) {
   return (
     <Pressable
-      accessibilityRole="radio"
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={{ checked: selected, disabled }}
       accessibilityLabel={[title, subtitle, trailing].filter(Boolean).join('، ')}
       disabled={disabled}
@@ -92,7 +95,7 @@ function OptionRow({
         </Text>
       )}
       <Box
-        className={`h-5.5 w-5.5 items-center justify-center rounded-full border-2 ${
+        className={`h-5.5 w-5.5 items-center justify-center ${multi ? 'rounded-md' : 'rounded-full'} border-2 ${
           selected ? 'border-primary bg-primary' : 'border-border-strong'
         }`}>
         {selected && <Icon icon={Check} size={14} tone="onPrimary" strokeWidth={3} />}
@@ -103,16 +106,20 @@ function OptionRow({
 
 // ── step 1: service ──────────────────────────────────────────────────────
 
+/** most services one visit may contain (the API's limit) */
+export const MAX_SERVICES = 6;
+
 export function ServiceStep({
   shop,
   barber,
   value,
-  onChange,
+  onToggle,
 }: {
   shop: PublicShop;
   barber?: PublicBarber;
-  value?: string;
-  onChange: (id: string) => void;
+  /** the picked services — several can be combined into one visit */
+  value: string[];
+  onToggle: (id: string) => void;
 }) {
   // A preselected barber may override price/duration, and may not offer every service.
   const items = barber
@@ -123,11 +130,16 @@ export function ServiceStep({
       <Text variant="title" accessibilityRole="header" className="mb-2">
         {ar.book.chooseService}
       </Text>
+      <Text variant="caption" tone="textMuted" className="mb-1">
+        {ar.book.chooseServiceHint}
+      </Text>
       {items.map((s) => (
         <OptionRow
           key={s.id}
-          selected={value === s.id}
-          onPress={() => onChange(s.id)}
+          selected={value.includes(s.id)}
+          disabled={!value.includes(s.id) && value.length >= MAX_SERVICES}
+          multi
+          onPress={() => onToggle(s.id)}
           title={s.name}
           subtitle={formatDuration(s.durationMin)}
           trailing={formatPrice(s.priceEgp)}
@@ -141,16 +153,17 @@ export function ServiceStep({
 
 export function BarberStep({
   shop,
-  serviceId,
+  serviceIds,
   value,
   onChange,
 }: {
   shop: PublicShop;
-  serviceId: string;
+  serviceIds: string[];
   value?: string;
   onChange: (id: string) => void;
 }) {
-  const team = shop.barbers.filter((b) => b.services.some((o) => o.serviceId === serviceId));
+  // only barbers who do every picked service can take the whole visit
+  const team = shop.barbers.filter((b) => serviceIds.every((id) => b.services.some((o) => o.serviceId === id)));
   return (
     <Stack className="gap-2">
       <Text variant="title" accessibilityRole="header" className="mb-2">
@@ -168,7 +181,7 @@ export function BarberStep({
         }
       />
       {team.map((b) => {
-        const offer = b.services.find((o) => o.serviceId === serviceId)!;
+        const total = b.services.filter((o) => serviceIds.includes(o.serviceId)).reduce((n, o) => n + o.priceEgp, 0);
         return (
           <OptionRow
             key={b.id}
@@ -177,8 +190,8 @@ export function BarberStep({
             onPress={() => onChange(b.id)}
             title={b.displayName}
             subtitle={b.acceptsBookings ? `★ ${formatRating(b.ratingAvg)} · ${b.bio ?? ''}` : ar.shop.notAccepting}
-            trailing={formatPrice(offer.priceEgp)}
-            leading={<Avatar name={b.displayName} size={44} />}
+            trailing={formatPrice(total)}
+            leading={<Avatar name={b.displayName} url={b.photoUrl} size={44} />}
           />
         );
       })}
@@ -318,7 +331,7 @@ export function SlotGrid({
   })).filter((g) => g.slots.length);
 
   return (
-    <AView entering={FadeIn.duration(200)} className={`gap-5 ${query.isFetching ? 'opacity-60' : ''}`}>
+    <AView entering={entering.fade()} className={`gap-5 ${query.isFetching ? 'opacity-60' : ''}`}>
       {groups.map((g) => (
         <Box key={g.key} className="gap-2">
           <Text variant="label" tone="textMuted">

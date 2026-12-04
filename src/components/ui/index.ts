@@ -8,3 +8,4 @@ export * from './text';
 export * from './sheet';
 export * from './glass';
 export * from './motion';
+export * from './segmented';

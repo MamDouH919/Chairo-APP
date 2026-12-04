@@ -1,3 +1,4 @@
+import { Image as ExpoImage } from 'expo-image';
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -127,7 +128,19 @@ export function Chip({
 
 const AVATAR_TINTS = ['bg-avatar-1', 'bg-avatar-2', 'bg-avatar-3', 'bg-avatar-4', 'bg-avatar-5', 'bg-avatar-6'];
 
-export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+/** The user's photo when there is one, otherwise a tinted monogram. */
+export function Avatar({ name, size = 48, url }: { name: string; size?: number; url?: string | null }) {
+  if (url) {
+    return (
+      <ExpoImage
+        source={url}
+        accessible={false}
+        contentFit="cover"
+        transition={150}
+        style={{ width: size, height: size, borderRadius: size / 2 }}
+      />
+    );
+  }
   // Arabic letters join, so two initials read like a word ("مم"); use one letter for Arabic names.
   const words = name.trim().split(/\s+/);
   const initials = /[؀-ۿ]/.test(name)

@@ -19,15 +19,21 @@ const booking = (
 });
 
 describe('nextAction', () => {
-  it('asks to confirm first, even inside the check-in window or while the barber is late', () => {
+  it('asks to confirm before the check-in window, even while the barber is late', () => {
     expect(nextAction(booking('BOOKED', 300), { now: NOW })).toEqual({ kind: 'confirm' });
-    expect(nextAction(booking('UNCONFIRMED', 20), { now: NOW })).toEqual({ kind: 'confirm' });
-    expect(nextAction(booking('BOOKED', 20, { delayMin: 15 }), { now: NOW })).toEqual({ kind: 'confirm' });
+    expect(nextAction(booking('UNCONFIRMED', 31), { now: NOW })).toEqual({ kind: 'confirm' });
+    expect(nextAction(booking('BOOKED', 31, { delayMin: 15 }), { now: NOW })).toEqual({ kind: 'confirm' });
   });
 
   it('asks to check in from 30 minutes before the start', () => {
     expect(nextAction(booking('CONFIRMED', 31), { now: NOW })).toBeNull();
     expect(nextAction(booking('CONFIRMED', 30), { now: NOW })).toEqual({ kind: 'checkIn' });
+  });
+
+  it('puts check-in before confirming, so an unconfirmed customer can still scan', () => {
+    expect(nextAction(booking('BOOKED', 20), { now: NOW })).toEqual({ kind: 'checkIn' });
+    expect(nextAction(booking('UNCONFIRMED', 20), { now: NOW })).toEqual({ kind: 'checkIn' });
+    expect(nextAction(booking('BOOKED', 20), { now: NOW, checkedIn: true })).toBeNull();
   });
 
   it('moves on from check-in once the customer has checked in', () => {
@@ -52,9 +58,9 @@ describe('nextAction', () => {
 });
 
 describe('canCheckIn', () => {
-  it('closes when the booking ends', () => {
-    expect(canCheckIn(booking('ARRIVED', -30), NOW)).toBe(true);
-    expect(canCheckIn(booking('ARRIVED', -31), NOW)).toBe(false);
+  it('closes 2 hours after the booking ends', () => {
+    expect(canCheckIn(booking('ARRIVED', -150), NOW)).toBe(true);
+    expect(canCheckIn(booking('ARRIVED', -151), NOW)).toBe(false);
   });
   it('is closed for bookings that are over', () => {
     expect(canCheckIn(booking('CANCELLED', 10), NOW)).toBe(false);

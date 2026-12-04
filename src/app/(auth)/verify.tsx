@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { Badge, Button, OtpInput, Screen, ScreenHeader, Stack, Text } from '@/components/ui';
@@ -7,6 +7,7 @@ import { ar } from '@/i18n/ar';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
+import { clearPendingPassword, getPendingName, getPendingPassword } from '@/lib/pending-password';
 import { getDeviceId, useAuth } from '@/stores/auth';
 import { Pressable } from '@/components/gluestack/pressable';
 import { Box } from '@/components/gluestack/box';
@@ -14,6 +15,7 @@ import { Box } from '@/components/gluestack/box';
 export default function VerifyScreen() {
   const params = useLocalSearchParams<{ phone: string; resendIn?: string; devCode?: string }>();
   const phone = params.phone ?? '';
+  const password = getPendingPassword(phone);
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState(params.devCode || '');
   const [cooldown, setCooldown] = useState(Number(params.resendIn) || 60);
@@ -25,9 +27,19 @@ export default function VerifyScreen() {
   }, [cooldown]);
 
   const verify = useMutation({
-    mutationFn: async (c: string) => api.auth.verifyOtp({ phone, code: c, deviceId: await getDeviceId() }),
+    mutationFn: async (c: string) =>
+      api.auth.verifyOtp({
+        phone,
+        code: c,
+        deviceId: await getDeviceId(),
+        password: getPendingPassword(phone) ?? undefined,
+        name: getPendingName(phone),
+      }),
     // the root layout's Stack.Protected swaps the route tree once status changes
-    onSuccess: (r) => useAuth.getState().signIn(r),
+    onSuccess: async (r) => {
+      await useAuth.getState().signIn(r);
+      clearPendingPassword();
+    },
     onError: () => setCode(''),
   });
 
@@ -47,6 +59,9 @@ export default function VerifyScreen() {
   };
 
   const error = verify.error ?? resend.error;
+
+  // The app restarted on this screen, so the password is gone: start over rather than sign up without one.
+  if (!password && !verify.isPending && !verify.isSuccess) return <Redirect href="/login" />;
 
   return (
     <Screen

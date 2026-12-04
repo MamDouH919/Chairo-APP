@@ -38,7 +38,11 @@ export default function BookFlow() {
   const shopQ = useShop(params.slug);
   const shop = shopQ.data;
 
-  const [serviceId, setServiceId] = useState(params.serviceId);
+  const [serviceIds, setServiceIds] = useState<string[]>(params.serviceId ? [params.serviceId] : []);
+  const toggleService = (id: string) => {
+    setServiceIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    setSlot(undefined);
+  };
   const [barberId, setBarberId] = useState(params.barberId);
   const [step, setStep] = useState(params.serviceId ? (params.barberId ? 2 : 1) : 0);
   const [pickedDate, setDate] = useState<string>();
@@ -51,17 +55,17 @@ export default function BookFlow() {
   const [slot, setSlot] = useState<Slot>();
   const [note, setNote] = useState('');
 
-  const availability = useAvailability(params.slug, { serviceId, barberId: barberId ?? 'any', date });
+  const availability = useAvailability(params.slug, { serviceIds, barberId: barberId ?? 'any', date });
   const invalidate = useInvalidateBookings();
 
   // One key per (selection) so a network retry of the same tap never books twice.
-  const idemKey = useMemo(() => Crypto.randomUUID(), [serviceId, barberId, slot?.startsAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const idemKey = useMemo(() => Crypto.randomUUID(), [serviceIds, barberId, slot?.startsAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = useMutation({
     mutationFn: async () => {
       const input = {
         shopId: shop!.id,
-        serviceId: serviceId!,
+        serviceIds,
         barberId: barberId ?? 'any',
         startsAt: slot!.startsAt,
         note: note.trim() || undefined,
@@ -116,16 +120,30 @@ export default function BookFlow() {
     );
   }
 
-  const service = shop.services.find((s) => s.id === serviceId);
+  // the picked services in the customer's order; a chosen barber may quote his own price / duration
+  const picked = serviceIds.flatMap((id) => shop.services.find((s) => s.id === id) ?? []);
   const barber = barberId && barberId !== 'any' ? shop.barbers.find((b) => b.id === barberId) : undefined;
-  const offer = barber?.services.find((o) => o.serviceId === serviceId);
-  const price = offer?.priceEgp ?? availability.data?.priceEgp ?? service?.priceEgp ?? 0;
-  const duration = offer?.durationMin ?? service?.durationMin ?? 0;
+  const lines = picked.map((s) => {
+    const o = barber?.services.find((x) => x.serviceId === s.id);
+    return { id: s.id, name: s.name, priceEgp: o?.priceEgp ?? s.priceEgp, durationMin: o?.durationMin ?? s.durationMin };
+  });
+  const sum = (k: 'priceEgp' | 'durationMin') => lines.reduce((n, l) => n + l[k], 0);
+  const price = barber ? sum('priceEgp') : (availability.data?.priceEgp ?? sum('priceEgp'));
+  const duration = sum('durationMin');
 
-  const canNext = [!!serviceId, !!barberId, !!slot, true][step];
+  const canNext = [serviceIds.length > 0, !!barberId, !!slot, true][step];
   const footer =
     step < 3 ? (
       <Row className="gap-3">
+        {step === 0 && lines.length > 0 && (
+          <Box className="flex-1">
+            <Text variant="caption" tone="textSubtle">
+              {lines.length > 1 ? `${ar.book.servicesCount(lines.length)} · ` : ''}
+              {formatDuration(duration)}
+            </Text>
+            <Text variant="bodyStrong">{formatPrice(price)}</Text>
+          </Box>
+        )}
         {step === 2 && slot && (
           <Box className="flex-1">
             <Text variant="caption" tone="textSubtle">
@@ -134,7 +152,7 @@ export default function BookFlow() {
             <Text variant="bodyStrong">{formatTime(slot.startsAt, shop.timezone)}</Text>
           </Box>
         )}
-        <Box style={{ flex: step === 2 && slot ? 1.4 : 1 }}>
+        <Box style={{ flex: (step === 2 && slot) || (step === 0 && lines.length > 0) ? 1.4 : 1 }}>
           <Button label={ar.common.continue} disabled={!canNext} onPress={goNext} />
         </Box>
       </Row>
@@ -162,17 +180,14 @@ export default function BookFlow() {
           <ServiceStep
             shop={shop}
             barber={params.barberId ? shop.barbers.find((b) => b.id === params.barberId) : undefined}
-            value={serviceId}
-            onChange={(id) => {
-              setServiceId(id);
-              setSlot(undefined);
-            }}
+            value={serviceIds}
+            onToggle={toggleService}
           />
         )}
-        {step === 1 && serviceId && (
+        {step === 1 && serviceIds.length > 0 && (
           <BarberStep
             shop={shop}
-            serviceId={serviceId}
+            serviceIds={serviceIds}
             value={barberId}
             onChange={(id) => {
               setBarberId(id);
@@ -197,13 +212,15 @@ export default function BookFlow() {
             <SlotGrid query={availability} tz={shop.timezone} value={slot?.startsAt} onChange={setSlot} />
           </Stack>
         )}
-        {step === 3 && slot && service && (
+        {step === 3 && slot && picked.length > 0 && (
           <Stack className="gap-5">
             <Text variant="title" accessibilityRole="header">
               {ar.book.review}
             </Text>
             <Card>
-              <SummaryLine label={ar.bookings.service} value={service.name} />
+              {lines.map((l) => (
+                <SummaryLine key={l.id} label={ar.bookings.service} value={`${l.name} · ${formatPrice(l.priceEgp)}`} />
+              ))}
               <SummaryLine label={ar.bookings.barber} value={barber?.displayName ?? ar.book.anyBarber} />
               <SummaryLine
                 label={ar.bookings.when}

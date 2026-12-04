@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const source = path.resolve(__dirname, '../../chairo-api/src/common/errors/error-codes.ts');
+const source = path.resolve(__dirname, '../../chairo/chairo-BE/src/common/errors/error-codes.ts');
 const target = path.resolve(__dirname, '../src/lib/api/error-codes.generated.ts');
 
 const codes = [...fs.readFileSync(source, 'utf8').matchAll(/^ {2}([A-Z][A-Z0-9_]+): *\{/gm)].map((m) => m[1]);

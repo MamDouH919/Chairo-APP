@@ -51,7 +51,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       user: result.user,
       accessToken: result.accessToken,
       policyAccepted: policy === result.user.id,
-      status: result.isNewUser || !result.user.name ? 'needsProfile' : 'signedIn',
+      status: result.user.name ? 'signedIn' : 'needsProfile',
     });
   },
 

@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
+import { create } from 'zustand';
 
 import { Box } from '@/components/gluestack/box';
 import { Pressable } from '@/components/gluestack/pressable';
@@ -21,6 +22,9 @@ const AView = withUniwind(Animated.View);
 
 /** How far below its resting place the sheet starts; it is fully transparent there, so no need to measure. */
 const TRAVEL = 64;
+
+/** Sheets on screen right now: iOS can't show a second Modal, so popups that open by themselves wait for 0. */
+export const useOpenSheets = create(() => ({ count: 0 }));
 
 /**
  * How far the keyboard overlaps the bottom of `ref`'s view. KeyboardAvoidingView miscomputes this inside a
@@ -64,6 +68,12 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   const keyboardOverlap = useKeyboardOverlap(rootRef, mounted);
 
   if (visible && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (!mounted) return;
+    useOpenSheets.setState((s) => ({ count: s.count + 1 }));
+    return () => useOpenSheets.setState((s) => ({ count: s.count - 1 }));
+  }, [mounted]);
 
   useEffect(() => {
     if (visible) {

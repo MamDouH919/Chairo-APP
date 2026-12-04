@@ -11,7 +11,8 @@ import type { StaffMembership } from '@/lib/api/types';
 import { formatPhone } from '@/lib/format';
 import { activeMemberships } from '@/lib/landing';
 import { useAuth } from '@/stores/auth';
-import { useMode } from '@/stores/mode';
+import { useManagedBarbers } from '@/hooks/manage';
+import { useCurrentMembership, useMode } from '@/stores/mode';
 
 /** Customer → shop: re-checks memberships, then lands on the last shop, the picker, or "no shop". */
 export async function switchToShopMode() {
@@ -34,9 +35,24 @@ export const roleLine = (m: StaffMembership) =>
     ? `${ar.staff.roles.BARBER} · ${ar.staff.chairOf(m.barberName)}`
     : ar.staff.roles[m.role];
 
+/**
+ * The face of the account in the current mode. In shop mode: the chair's photo when this account has
+ * a chair there, else the shop cover, else the user's own photo. In customer mode: the user's photo.
+ */
+function useModeAvatarUrl() {
+  const userUrl = useAuth((s) => s.user?.avatarUrl ?? null);
+  const m = useCurrentMembership();
+  // same query as the shop hub and barbers screen, so a new chair photo shows here once they refetch
+  const barbers = useManagedBarbers(m?.shopId ?? '', !!m?.barberId);
+  if (!m) return userUrl;
+  const chair = m.barberId ? barbers.data?.find((b) => b.id === m.barberId) : undefined;
+  return chair?.photoUrl || m.coverThumbUrl || m.coverUrl || userUrl;
+}
+
 /** Header avatar: opens the mode menu. */
 export function AvatarMenuButton({ size = 44 }: { size?: number }) {
   const name = useAuth((s) => s.user?.name ?? '?');
+  const avatarUrl = useModeAvatarUrl();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -46,7 +62,7 @@ export function AvatarMenuButton({ size = 44 }: { size?: number }) {
         hitSlop={6}
         onPress={() => setOpen(true)}
         className="min-w-12 items-center data-[active=true]:opacity-70">
-        <Avatar name={name} size={size} />
+        <Avatar name={name} url={avatarUrl} size={size} />
       </Pressable>
       <ModeMenu visible={open} onClose={() => setOpen(false)} />
     </>
@@ -70,7 +86,7 @@ export function ModeMenu({ visible, onClose }: { visible: boolean; onClose: () =
     <Sheet visible={visible} onClose={onClose}>
       <Stack className="gap-4 self-stretch">
         <Box className="flex-row items-center gap-3">
-          <Avatar name={user?.name ?? '?'} size={52} />
+          <Avatar name={user?.name ?? '?'} url={user?.avatarUrl} size={52} />
           <Box className="flex-1">
             <Text variant="heading" numberOfLines={1}>
               {user?.name}
@@ -136,7 +152,7 @@ export function ShopOption({ m, selected, onPress }: { m: StaffMembership; selec
       className={`min-h-18 flex-row items-center gap-3 rounded-lg bg-card p-3 data-[active=true]:bg-muted ${
         selected ? 'border-2 border-primary' : 'border border-border'
       }`}>
-      <Avatar name={m.shopName} size={48} />
+      <Avatar name={m.shopName} url={m.coverThumbUrl ?? m.coverUrl} size={48} />
       <Box className="flex-1 gap-0.5">
         <Text variant="bodyStrong" numberOfLines={1}>
           {m.shopName}

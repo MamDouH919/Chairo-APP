@@ -92,6 +92,34 @@ export interface PublicBarber {
   services: BarberOffer[];
 }
 
+export interface CityRef {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+}
+
+/** GET /public/places */
+export interface Governorate extends CityRef {
+  cities: CityRef[];
+}
+
+/** One row of GET /public/shops/search. */
+export interface ShopListItem {
+  id: string;
+  name: string;
+  slug: string;
+  cityId: number | null;
+  city: string | null;
+  area: string | null;
+  coverUrl: string | null;
+  ratingAvg: number | string | null;
+  ratingCount: number;
+  isFoundingPartner: boolean;
+  priceFrom: number | null;
+  /** null when the search had no position */
+  distanceM: number | null;
+}
+
 export interface PublicShop {
   id: string;
   name: string;
@@ -126,6 +154,7 @@ export interface Availability {
   date: string;
   timezone: string;
   serviceId: string;
+  serviceIds?: string[];
   barberId: string | 'any';
   durationMin?: number;
   priceEgp?: number;
@@ -149,6 +178,7 @@ export interface Booking {
   delayMin: number | null;
   note: string | null;
   confirmedAt: string | null;
+  customerCheckedInAt?: string | null;
   arrivedAt: string | null;
   startedAt: string | null;
   completedAt: string | null;
@@ -161,9 +191,70 @@ export interface Booking {
   shop: { id: string; name: string; slug: string; address: string | null; timezone: string };
   barber: { id: string; displayName: string; photoUrl: string | null };
   service: { id: string; name: string; nameEn: string | null } | null;
+  /** every service of the visit (haircut + beard…) with its quoted price / duration, in order */
+  services?: BookedService[];
   canCancel: boolean;
   canReschedule: boolean;
   isLateIfCancelledNow: boolean;
+  /** the barber went on leave: cancel or pick another barber before `expiresAt`, or it is cancelled */
+  leaveNotice?: { blockId: string | null; expiresAt: string } | null;
+}
+
+export interface LeaveOptions {
+  bookingId: string;
+  expiresAt: string;
+  startsAt: string;
+  endsAt: string;
+  priceEgp: number;
+  barbers: { barberId: string; displayName: string; photoUrl: string | null; photoThumbUrl: string | null; ratingAvg: number }[];
+}
+
+export interface BarberLeaveResult {
+  notified: number;
+  cancelled: number;
+  /** phone-only customers: the owner has to call them */
+  manual: { bookingId: string; code: string; startsAt: string }[];
+}
+
+export type StaffAction = 'arrive' | 'start' | 'finish' | 'no-show';
+
+/** One row of GET /shops/:id/bookings: the barber/owner view, with who booked. */
+export interface StaffBooking {
+  id: string;
+  code: string;
+  status: BookingStatus;
+  source: string;
+  startsAt: string;
+  endsAt: string;
+  durationMin: number;
+  priceEgp: number;
+  delayMin: number | null;
+  note: string | null;
+  barberId: string;
+  barberName: string;
+  service: { id: string; name: string } | null;
+  services?: BookedService[];
+  customer: { id: string | null; name: string | null; phone: string | null; badge: string | null };
+  acknowledgedAt: string | null;
+  cancelledBy: string | null;
+  cancelReason: string | null;
+  /** app booking: the API refuses to start it until the customer scans the check-in QR */
+  checkinRequired?: boolean;
+  customerCheckedInAt?: string | null;
+}
+
+/** The shop's rotating check-in code, shown on the barber's phone. */
+export interface CheckinQr {
+  expiresAt: string;
+  qrPngDataUrl: string;
+}
+
+export interface BookedService {
+  serviceId: string | null;
+  name: string;
+  nameEn: string | null;
+  durationMin: number;
+  priceEgp: number;
 }
 
 export interface BookingEvent {
@@ -180,10 +271,54 @@ export interface BookingDetail extends Booking {
 
 export interface CreateBookingInput {
   shopId: string;
-  serviceId: string;
+  /** one or more services for the same visit */
+  serviceIds: string[];
   barberId: string | 'any';
   startsAt: string;
   note?: string;
+}
+
+// ── reviews ────────────────────────────────────────────────────────────────
+
+/** One row of GET /me/reviews/pending: a finished visit that can still be rated. */
+export interface PendingReview {
+  bookingId: string;
+  completedAt: string;
+  startsAt: string;
+  shop: { id: string; name: string; slug: string };
+  barber: { id: string; displayName: string; photoUrl: string | null; photoThumbUrl: string | null };
+  serviceName: string | null;
+  reviewableUntil: string | null;
+}
+
+export interface CreateReviewInput {
+  /** 1 to 5 */
+  rating: number;
+  /** "were you seated on time?" — left out when not answered */
+  onTime?: boolean;
+  comment?: string;
+}
+
+/** One row of GET /shops/:id/reviews: the shop's view, hidden ones included. */
+export interface ManagedReview {
+  id: string;
+  bookingId: string;
+  rating: number;
+  onTime: boolean | null;
+  comment: string | null;
+  /** first name and an initial */
+  author: string;
+  barber: { id: string; displayName: string };
+  createdAt: string;
+  status: 'VISIBLE' | 'HIDDEN' | 'REPORTED';
+  reportCount: number;
+}
+
+export type ReviewReportReason = 'FAKE' | 'ABUSIVE' | 'WRONG_SHOP' | 'OTHER';
+
+export interface ReviewReportInput {
+  reason: ReviewReportReason;
+  details?: string;
 }
 
 // ── notifications / policy ─────────────────────────────────────────────────
@@ -276,8 +411,7 @@ export interface StaffContext {
 /** POST /shops (createShopSchema). The shop starts PENDING until an admin approves it. */
 export interface CreateShopInput {
   name: string;
-  city: string;
-  area: string;
+  cityId: number;
   address: string;
   latitude: number;
   longitude: number;
@@ -328,9 +462,12 @@ export interface WorkingShift {
 export interface ManagedBarber {
   id: string;
   displayName: string;
+  photoUrl?: string | null;
   isActive: boolean;
-  /** has this chair's owner logged in yet */
+  /** the account that logs in as this barber */
   userId: string | null;
+  /** owner only: the phone he logs in with, null when he has no login */
+  account?: { phone: string; hasLoggedIn: boolean } | null;
 }
 
 export interface WorkingHoursResult {
@@ -344,4 +481,22 @@ export interface AddBarberInput {
   displayName: string;
   /** E.164. When given, the barber gets an account link and an invite to log in. */
   phone?: string | null;
+}
+
+// ── uploads (POST /uploads/*) ──────────────────────────────────────────────
+
+export type UploadPurpose = 'AVATAR' | 'BARBER_PHOTO' | 'SHOP_COVER';
+
+export interface PresignedUpload {
+  uploadUrl: string;
+  method: 'PUT';
+  headers: Record<string, string>;
+  key: string;
+  expiresIn: number;
+}
+
+export interface UploadStatus {
+  mediaId: string;
+  status: 'PENDING' | 'READY' | 'REJECTED';
+  reason?: string;
 }

@@ -4,7 +4,7 @@ import { Clock, MapPin } from 'lucide-react-native';
 import { Box } from '@/components/gluestack/box';
 import { ar } from '@/i18n/ar';
 import type { Booking, BookingStatus } from '@/lib/api';
-import { formatCountdown, formatPrice, formatRelativeDay, formatTime } from '@/lib/format';
+import { cancelReasonText, formatCountdown, formatPrice, formatRelativeDay, formatTime, serviceLabel } from '@/lib/format';
 import { radius, useTheme } from '@/theme';
 
 import { Avatar, Badge, Card, ChevronForward, Glow, Icon, Row, Skeleton, Text } from './ui';
@@ -28,10 +28,11 @@ const open = (id: string) => router.push({ pathname: '/booking/[id]', params: { 
 
 export function BookingCard({ booking: b }: { booking: Booking }) {
   const tz = b.shop.timezone;
+  const reason = cancelReasonText(b);
   return (
     <Card
       onPress={() => open(b.id)}
-      accessibilityLabel={`${b.service?.name ?? ''} مع ${b.barber.displayName}، ${formatRelativeDay(b.startsAt, tz)} ${formatTime(b.startsAt, tz)}، ${ar.bookings.status[b.status]}`}>
+      accessibilityLabel={`${serviceLabel(b)} مع ${b.barber.displayName}، ${formatRelativeDay(b.startsAt, tz)} ${formatTime(b.startsAt, tz)}، ${ar.bookings.status[b.status]}${reason ? `، ${ar.bookings.cancelReasonOf(reason)}` : ''}`}>
       <Row className="items-start gap-3">
         <Box className="min-h-16 w-19 items-center justify-center rounded-md bg-primary/10 py-2">
           <Text variant="overline" tone="onPrimarySoft" align="center">
@@ -44,7 +45,7 @@ export function BookingCard({ booking: b }: { booking: Booking }) {
         <Box className="flex-1 gap-0.5">
           <Row className="justify-between">
             <Text variant="bodyStrong" numberOfLines={1} className="flex-1">
-              {b.service?.name ?? '—'}
+              {serviceLabel(b)}
             </Text>
             <StatusBadge status={b.status} />
           </Row>
@@ -54,6 +55,11 @@ export function BookingCard({ booking: b }: { booking: Booking }) {
           <Text variant="caption" tone="textSubtle">
             {formatRelativeDay(b.startsAt, tz)} · {formatPrice(b.priceEgp)}
           </Text>
+          {reason ? (
+            <Text variant="caption" tone="danger" numberOfLines={2}>
+              {ar.bookings.cancelReasonOf(reason)}
+            </Text>
+          ) : null}
         </Box>
       </Row>
     </Card>
@@ -71,7 +77,7 @@ export function NextBookingHero({ booking: b }: { booking: Booking }) {
       tone="ink"
       padded={false}
       onPress={() => open(b.id)}
-      accessibilityLabel={`${ar.home.nextBooking}: ${b.service?.name ?? ''} مع ${b.barber.displayName}، ${formatRelativeDay(b.startsAt, tz)} ${formatTime(b.startsAt, tz)}`}
+      accessibilityLabel={`${ar.home.nextBooking}: ${serviceLabel(b)} مع ${b.barber.displayName}، ${formatRelativeDay(b.startsAt, tz)} ${formatTime(b.startsAt, tz)}`}
       className="overflow-hidden rounded-2xl p-5">
       <Glow color={colors.primaryBright} className="-top-42.5 -end-32.5 h-85 w-85" />
       <Row className="justify-between">
@@ -98,7 +104,7 @@ export function NextBookingHero({ booking: b }: { booking: Booking }) {
             {formatRelativeDay(b.startsAt, tz)}
           </Text>
         </Box>
-        <Avatar name={b.barber.displayName} size={56} />
+        <Avatar name={b.barber.displayName} url={b.barber.photoUrl} size={56} />
       </Row>
       <Row className="mt-4 gap-3 rounded-xl border border-ink-foreground/12 bg-ink-foreground/8 p-3 ps-4">
         <Box className="flex-1">
@@ -106,7 +112,7 @@ export function NextBookingHero({ booking: b }: { booking: Booking }) {
             {b.shop.name}
           </Text>
           <Text variant="caption" tone="onInkMuted" numberOfLines={1}>
-            {b.barber.displayName} · {b.service?.name ?? '—'}
+            {b.barber.displayName} · {serviceLabel(b)}
           </Text>
         </Box>
         <Box className="h-10 w-10 items-center justify-center rounded-full bg-ink-foreground/12">

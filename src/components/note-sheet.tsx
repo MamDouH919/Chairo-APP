@@ -14,6 +14,7 @@ export function NoteSheet({
   hint,
   label,
   optional,
+  maxLength = 500,
   loading,
   error,
   onClose,
@@ -23,6 +24,7 @@ export function NoteSheet({
   hint: string;
   label: string;
   optional?: boolean;
+  maxLength?: number;
   loading: boolean;
   error: unknown;
   onClose: () => void;
@@ -45,7 +47,7 @@ export function NoteSheet({
           onChangeText={setNote}
           autoFocus
           multiline
-          maxLength={500}
+          maxLength={maxLength}
           error={error ? errorMessage(error) : tooShort && trimmed ? ar.record.appealTooShort : null}
         />
         <Button label={ar.common.send} disabled={tooShort} loading={loading} onPress={() => onSubmit(trimmed)} />

@@ -65,7 +65,7 @@ export default function MyRecordScreen() {
 
   const { active, history } = q.data;
   return (
-    <Screen header={header} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
+    <Screen header={header} onRefresh={() => q.refetch()}>
       <Stack className="gap-6">
         <RestrictionNotice />
 

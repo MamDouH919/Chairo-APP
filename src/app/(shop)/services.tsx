@@ -8,6 +8,7 @@ import {
   Chip,
   EmptyState,
   ErrorState,
+  ListReveal,
   Row,
   Screen,
   ScreenHeader,
@@ -43,8 +44,7 @@ export default function Services() {
   return (
     <Screen
       header={<ScreenHeader title={ar.manage.servicesTitle} />}
-      refreshing={list.isRefetching}
-      onRefresh={() => void list.refetch()}
+      onRefresh={() => list.refetch()}
       footer={
         isOwner && items.length > 0 ? (
           <Button label={ar.manage.addService} icon={Plus} onPress={() => setEditing('new')} />
@@ -68,12 +68,12 @@ export default function Services() {
             {isOwner && (
               <Stack className="gap-2">
                 <Button
-                  label={ar.manage.useDefaults}
+                  label={ar.manage.seedDefaultsLabel}
                   loading={seedDefaults.isPending}
                   onPress={() => seedDefaults.mutate(undefined, { onError: (e) => toast(errorMessage(e), 'error') })}
                 />
                 <Text variant="caption" tone="textSubtle" align="center">
-                  {ar.manage.useDefaultsHint}
+                  {ar.manage.seedDefaultsHint}
                 </Text>
                 <Button
                   variant="secondary"
@@ -85,21 +85,23 @@ export default function Services() {
             )}
           </Stack>
         )}
-        {items.map((s) => (
-          <Card key={s.id} onPress={isOwner ? () => setEditing(s) : undefined} accessibilityLabel={s.name}>
-            <Row className="gap-3">
-              <Box className="flex-1 gap-0.5">
-                <Text variant="bodyStrong" tone={s.isActive ? 'text' : 'textSubtle'}>
-                  {s.name}
-                </Text>
-                <Text variant="caption" tone="textMuted">
-                  {ar.manage.durationMin(s.durationMin)}
-                </Text>
-              </Box>
-              {!s.isActive && <Badge label={ar.manage.pausedBadge} tone="warning" />}
-              <Text variant="bodyStrong">{formatPrice(s.priceEgp)}</Text>
-            </Row>
-          </Card>
+        {items.map((s, i) => (
+          <ListReveal key={s.id} index={i}>
+            <Card onPress={isOwner ? () => setEditing(s) : undefined} accessibilityLabel={s.name}>
+              <Row className="gap-3">
+                <Box className="flex-1 gap-0.5">
+                  <Text variant="bodyStrong" tone={s.isActive ? 'text' : 'textSubtle'}>
+                    {s.name}
+                  </Text>
+                  <Text variant="caption" tone="textMuted">
+                    {ar.manage.durationMin(s.durationMin)}
+                  </Text>
+                </Box>
+                {!s.isActive && <Badge label={ar.manage.pausedBadge} tone="warning" />}
+                <Text variant="bodyStrong">{formatPrice(s.priceEgp)}</Text>
+              </Row>
+            </Card>
+          </ListReveal>
         ))}
       </Stack>
 

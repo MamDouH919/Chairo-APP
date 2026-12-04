@@ -6,6 +6,7 @@ import {
   Platform,
   RefreshControl,
   View,
+  type FlatListProps,
   type StyleProp,
   type ViewProps,
   type ViewStyle,
@@ -37,14 +38,30 @@ export const MAX_WIDTH = 640;
 
 const AView = withUniwind(Animated.View);
 
-interface ScreenProps {
-  children: ReactNode;
+type ScreenList<T> = Pick<
+  FlatListProps<T>,
+  | 'data'
+  | 'renderItem'
+  | 'keyExtractor'
+  | 'ItemSeparatorComponent'
+  | 'ListHeaderComponent'
+  | 'ListEmptyComponent'
+  | 'ListFooterComponent'
+>;
+
+interface ScreenProps<T> {
+  children?: ReactNode;
   scroll?: boolean;
+  /**
+   * For long lists: the page scrolls as a virtualized FlatList instead of a ScrollView. Rows replace the
+   * page body; `children` still renders (use it for sheets).
+   */
+  list?: ScreenList<T>;
   /** sticky bottom content (CTA) on a floating glass bar; scroll content gets matching bottom inset */
   footer?: ReactNode;
   header?: ReactNode;
-  refreshing?: boolean;
-  onRefresh?: () => void;
+  /** Pull to refresh. Return the refetch promise: the spinner stays until it settles. */
+  onRefresh?: () => Promise<unknown>;
   padded?: boolean;
   /** tabs render their own bottom bar; don't add the home-indicator inset twice */
   edgeBottom?: boolean;
@@ -62,13 +79,16 @@ interface ScreenProps {
 
 const TITLE_BAR_H = 52;
 
+/** Hide the pull spinner by now even if the refetch hasn't settled (offline refetches wait for the network). */
+const MAX_PULL_MS = 10_000;
+
 /** Safe-area aware page. Content is width-capped and centred on tablets/web. */
-export function Screen({
+export function Screen<T>({
   children,
   scroll = true,
+  list,
   footer,
   header,
-  refreshing,
   onRefresh,
   padded = true,
   edgeBottom = true,
@@ -78,11 +98,23 @@ export function Screen({
   scrollTitleAt = 36,
   headerDivider = true,
   overlay,
-}: ScreenProps) {
+}: ScreenProps<T>) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   // Inside the tabs layout the glass tab bar floats over content; leave room so the last row stays reachable.
   const tabBar = useContext(BottomTabBarHeightContext) ?? 0;
+  // Only a pull shows the spinner. Background refetches stay silent: on iOS, a RefreshControl that is told to
+  // refresh while its screen is still mounting or hidden can stay stuck on.
+  const [pulling, setPulling] = useState(false);
+  const pull = (refresh: () => Promise<unknown>) => {
+    setPulling(true);
+    const stop = () => {
+      clearTimeout(timer);
+      setPulling(false);
+    };
+    const timer = setTimeout(stop, MAX_PULL_MS);
+    refresh().then(stop, stop);
+  };
   const [footerH, setFooterH] = useState(0);
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -92,25 +124,41 @@ export function Screen({
   const innerClass = `w-full max-w-160 self-center ${padded ? 'px-5' : ''}`;
   const bottomRoom = footer ? footerH + space.lg : space.xxxl + Math.max(bottomInset, tabBar);
 
-  const body = scroll ? (
-    <Animated.ScrollView
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      keyboardShouldPersistTaps="handled"
-      // iOS: drag the keyboard away with the finger; Android has no interactive dismissal
-      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-      contentContainerStyle={{ paddingBottom: bottomRoom }}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={!!refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        ) : undefined
-      }>
+  const scrollProps = {
+    onScroll,
+    scrollEventThrottle: 16,
+    keyboardShouldPersistTaps: 'handled' as const,
+    // iOS: drag the keyboard away with the finger; Android has no interactive dismissal
+    keyboardDismissMode: Platform.OS === 'ios' ? ('interactive' as const) : ('on-drag' as const),
+    automaticallyAdjustKeyboardInsets: Platform.OS === 'ios',
+    refreshControl: onRefresh ? (
+      <RefreshControl
+        refreshing={pulling}
+        onRefresh={() => pull(onRefresh)}
+        tintColor={colors.primary}
+        colors={[colors.primary]}
+      />
+    ) : undefined,
+  };
+
+  const body = list ? (
+    <Animated.FlatList
+      {...scrollProps}
+      {...list}
+      // same width cap and gutters as the ScrollView page below
+      contentContainerStyle={[
+        {
+          width: '100%',
+          maxWidth: MAX_WIDTH,
+          alignSelf: 'center',
+          paddingHorizontal: padded ? space.xl : 0,
+          paddingBottom: bottomRoom,
+        },
+        contentStyle,
+      ]}
+    />
+  ) : scroll ? (
+    <Animated.ScrollView {...scrollProps} contentContainerStyle={{ paddingBottom: bottomRoom }}>
       <Box className={innerClass} style={contentStyle}>
         {children}
       </Box>

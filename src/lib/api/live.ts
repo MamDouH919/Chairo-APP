@@ -1,25 +1,38 @@
-import { env } from '@/config/env';
-
 import { request, requestPaged } from './http';
 import type {
   AddBarberInput,
   AppConfig,
   AppNotification,
   Availability,
+  BarberLeaveResult,
   Booking,
   BookingDetail,
+  Governorate,
+  LeaveOptions,
+  CityRef,
   CreateBookingInput,
+  CreateReviewInput,
   CreatedShop,
   CreateShopInput,
   ManagedBarber,
+  ManagedReview,
   ManagedService,
+  PresignedUpload,
+  UploadPurpose,
+  UploadStatus,
   MyRecord,
   OtpRequestResult,
   Paged,
+  CheckinQr,
+  StaffAction,
+  StaffBooking,
+  PendingReview,
   PolicyText,
   PublicShop,
+  ReviewReportInput,
   ServiceInput,
   Session,
+  ShopListItem,
   ShopHours,
   ShopHoursInput,
   StaffContext,
@@ -34,8 +47,10 @@ import type {
 /** Every call the app makes. */
 export interface ChairoApi {
   auth: {
-    requestOtp(phone: string): Promise<OtpRequestResult>;
-    verifyOtp(input: { phone: string; code: string; deviceId?: string; name?: string }): Promise<VerifyResult>;
+    requestOtp(phone: string, purpose?: 'SIGNUP'): Promise<OtpRequestResult>;
+    /** `password` is saved once the code is right (sign-up or reset); `name` only fills an empty one. */
+    verifyOtp(input: { phone: string; code: string; deviceId?: string; password?: string; name?: string }): Promise<VerifyResult>;
+    login(input: { phone: string; password: string; deviceId?: string }): Promise<VerifyResult>;
     logout(): Promise<void>;
     logoutAll(): Promise<void>;
     sessions(): Promise<Session[]>;
@@ -43,19 +58,24 @@ export interface ChairoApi {
   };
   me: {
     get(): Promise<User>;
-    update(patch: Partial<Pick<User, 'name' | 'locale' | 'avatarUrl'>>): Promise<User>;
+    update(patch: Partial<Pick<User, 'name' | 'locale'>> & { avatarMediaId?: string | null }): Promise<User>;
     acceptPolicy(): Promise<void>;
     record(): Promise<MyRecord>;
     appealStrike(id: string, note: string): Promise<Strike>;
   };
   shops: {
-    /** TODO(API Phase 6): replace with nearby/search once discovery exists. */
-    featured(): Promise<PublicShop[]>;
+    /** Every shop: the city's first, then its governorate's, then the rest. */
+    feed(p: { cityId?: number; coords?: { lat: number; lng: number }; q?: string; page?: number }): Promise<Paged<ShopListItem>>;
     bySlug(slug: string): Promise<PublicShop>;
     availability(
       slug: string,
-      q: { serviceId: string; barberId: string | 'any'; date?: string },
+      q: { serviceIds: string[]; barberId: string | 'any'; date?: string },
     ): Promise<Availability>;
+  };
+  places: {
+    list(): Promise<Governorate[]>;
+    /** The city a position belongs to; null when not near any. */
+    locate(p: { lat: number; lng: number }): Promise<{ city: CityRef | null }>;
   };
   bookings: {
     create(input: CreateBookingInput, idempotencyKey: string): Promise<Booking>;
@@ -67,12 +87,25 @@ export interface ChairoApi {
     checkIn(id: string, token: string): Promise<void>;
     dispute(id: string, note: string): Promise<void>;
     reportLate(id: string, note?: string): Promise<void>;
+    /** The barber is on leave: who can this booking move to (same time, same price)? */
+    leaveOptions(id: string): Promise<LeaveOptions>;
+    leaveSwitch(id: string, barberId: string): Promise<void>;
+    /** no strike */
+    leaveCancel(id: string): Promise<void>;
   };
   staff: {
     /** Memberships right after login: which shops, which role, which chair. */
     context(): Promise<StaffContext>;
     /** Self-service shop registration; the caller becomes OWNER of a PENDING shop. */
     registerShop(input: CreateShopInput): Promise<CreatedShop>;
+  };
+  /** Barber / owner bookings. A barber only ever gets his own chair. */
+  shopBookings: {
+    list(shopId: string, q: { from: string; to: string; page?: number }): Promise<Paged<StaffBooking>>;
+    /** arrive / start / finish / no-show: the state rules (and "too early") are enforced by the API. */
+    act(shopId: string, id: string, action: StaffAction): Promise<void>;
+    cancel(shopId: string, id: string, reason: string): Promise<void>;
+    checkinQr(shopId: string): Promise<CheckinQr>;
   };
   /** Shop setup: services, opening hours, chairs. Owner for the shop, barber for his own chair. */
   manage: {
@@ -88,8 +121,36 @@ export interface ChairoApi {
     /** New chair under this shop: offers the whole menu and works the shop's hours until edited. */
     addBarber(shopId: string, input: AddBarberInput): Promise<ManagedBarber>;
     removeBarber(shopId: string, id: string): Promise<void>;
+    /** The phone (E.164) this barber logs in with; replaces the old one. `null` removes his login. */
+    setBarberAccount(shopId: string, id: string, phone: string | null): Promise<void>;
+    /** `null` removes the cover. */
+    setShopCover(shopId: string, mediaId: string | null): Promise<void>;
+    /** `null` removes the photo. */
+    setBarberPhoto(shopId: string, barberId: string, mediaId: string | null): Promise<void>;
     workingHours(shopId: string, barberId: string): Promise<WorkingShift[]>;
     setWorkingHours(shopId: string, barberId: string, shifts: WorkingShift[]): Promise<WorkingHoursResult>;
+    /** Owner: barber on leave in [from, to). Every customer booked is told to cancel or pick another barber. */
+    barberLeave(shopId: string, barberId: string, input: { from: string; to: string; reason: string }): Promise<BarberLeaveResult>;
+  };
+  uploads: {
+    presign(input: {
+      purpose: UploadPurpose;
+      contentType: string;
+      sizeBytes: number;
+      shopId?: string;
+      barberId?: string;
+    }): Promise<PresignedUpload>;
+    /** PENDING while the server makes the variants; poll until READY. */
+    complete(key: string): Promise<UploadStatus>;
+  };
+  reviews: {
+    /** Visits finished in the last 7 days that the customer hasn't rated, newest first. */
+    pending(): Promise<PendingReview[]>;
+    create(bookingId: string, input: CreateReviewInput): Promise<void>;
+    /** The shop's reviews, newest first. */
+    ofShop(shopId: string, page?: number): Promise<Paged<ManagedReview>>;
+    /** Goes to support's queue. 5 a day; the API doesn't stop a second report of the same review. */
+    report(id: string, input: ReviewReportInput): Promise<void>;
   };
   notifications: {
     list(page?: number): Promise<Paged<AppNotification>>;
@@ -109,8 +170,10 @@ export interface ChairoApi {
 
 export const liveApi: ChairoApi = {
   auth: {
-    requestOtp: (phone) => request('/auth/otp/request', { method: 'POST', body: { phone }, auth: false }),
+    requestOtp: (phone, purpose) =>
+      request('/auth/otp/request', { method: 'POST', body: { phone, purpose }, auth: false }),
     verifyOtp: (input) => request('/auth/otp/verify', { method: 'POST', body: input, auth: false }),
+    login: (input) => request('/auth/login', { method: 'POST', body: input, auth: false }),
     logout: async () => {
       await request('/auth/logout', { method: 'POST' });
     },
@@ -132,20 +195,21 @@ export const liveApi: ChairoApi = {
     appealStrike: (id, note) => request(`/me/strikes/${id}/appeal`, { method: 'POST', body: { note } }),
   },
   shops: {
-    featured: async () => {
-      // Every active shop in the city, plus any pinned slugs, then the full public page of each.
-      const found = await request<{ slug: string }[]>('/public/shops/search', {
-        query: { city: env.city, limit: 20 },
+    feed: ({ cityId, coords, q, page = 1 }) =>
+      requestPaged('/public/shops/search', {
+        query: { everywhere: 'true', preferCityId: cityId, ...coords, q, page, limit: 20 },
         auth: false,
-      }).catch(() => []);
-      const slugs = [...new Set([...found.map((s) => s.slug), ...env.featuredSlugs])];
-      const results = await Promise.allSettled(slugs.map((slug) => request<PublicShop>(`/public/shops/${encodeURIComponent(slug)}`, { auth: false })),
-      );
-      return results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-    },
+      }),
     bySlug: (slug) => request(`/public/shops/${encodeURIComponent(slug)}`, { auth: false }),
     availability: (slug, q) =>
-      request(`/public/shops/${encodeURIComponent(slug)}/availability`, { query: q, auth: false }),
+      request(`/public/shops/${encodeURIComponent(slug)}/availability`, {
+        query: { ...q, serviceIds: q.serviceIds.join(',') },
+        auth: false,
+      }),
+  },
+  places: {
+    list: () => request('/public/places', { auth: false }),
+    locate: (p) => request('/public/places/locate', { query: p, auth: false }),
   },
   bookings: {
     create: (input, idempotencyKey) =>
@@ -168,10 +232,28 @@ export const liveApi: ChairoApi = {
     reportLate: async (id, note) => {
       await request(`/bookings/${id}/report-late`, { method: 'POST', body: { note } });
     },
+    leaveOptions: (id) => request(`/bookings/${id}/leave/options`),
+    leaveSwitch: async (id, barberId) => {
+      await request(`/bookings/${id}/leave/switch`, { method: 'POST', body: { barberId } });
+    },
+    leaveCancel: async (id) => {
+      await request(`/bookings/${id}/leave/cancel`, { method: 'POST' });
+    },
   },
   staff: {
     context: () => request('/me/staff-context'),
     registerShop: (input) => request('/shops', { method: 'POST', body: input }),
+  },
+  shopBookings: {
+    list: (shopId, { from, to, page = 1 }) =>
+      requestPaged(`/shops/${shopId}/bookings`, { query: { from, to, page, limit: 50 } }),
+    act: async (shopId, id, action) => {
+      await request(`/shops/${shopId}/bookings/${id}/${action}`, { method: 'POST' });
+    },
+    cancel: async (shopId, id, reason) => {
+      await request(`/shops/${shopId}/bookings/${id}/cancel`, { method: 'POST', body: { reason } });
+    },
+    checkinQr: (shopId) => request(`/shops/${shopId}/checkin-qr`),
   },
   manage: {
     services: (shopId) => request(`/shops/${shopId}/services`),
@@ -190,31 +272,51 @@ export const liveApi: ChairoApi = {
         request<ManagedService[]>(`/shops/${shopId}/services`),
         request<{ hours: ShopHours[] }>(`/shops/${shopId}`).then((r) => r.hours),
       ]);
-      const created = await request<ManagedBarber>(`/shops/${shopId}/barbers`, {
+      // With a phone the login and its invite are made together with the chair.
+      return request<ManagedBarber>(`/shops/${shopId}/barbers`, {
         method: 'POST',
         body: {
           displayName: input.displayName,
+          ...(input.phone ? { phone: input.phone } : {}),
           serviceIds: menu.filter((m) => m.isActive).map((m) => ({ serviceId: m.id })),
           workingHours: hours
             .filter((h) => !h.isClosed && h.open && h.close)
             .map((h) => ({ weekday: h.weekday, start: h.open, end: h.close })),
         },
       });
-      // Linking the phone lets him log in and see his chair; it also sends the invite.
-      if (input.phone) {
-        await request(`/shops/${shopId}/members`, {
-          method: 'POST',
-          body: { phone: input.phone, role: 'BARBER', barberId: created.id, name: input.displayName },
-        });
-      }
-      return created;
     },
     removeBarber: async (shopId, id) => {
       await request(`/shops/${shopId}/barbers/${id}`, { method: 'DELETE' });
     },
+    setBarberAccount: async (shopId, id, phone) => {
+      const path = `/shops/${shopId}/barbers/${id}/account`;
+      await (phone ? request(path, { method: 'PUT', body: { phone } }) : request(path, { method: 'DELETE' }));
+    },
+    setShopCover: async (shopId, mediaId) => {
+      await request(`/shops/${shopId}`, { method: 'PATCH', body: { coverMediaId: mediaId } });
+    },
+    setBarberPhoto: async (shopId, barberId, mediaId) => {
+      await request(`/shops/${shopId}/barbers/${barberId}`, { method: 'PATCH', body: { photoMediaId: mediaId } });
+    },
     workingHours: (shopId, barberId) => request(`/shops/${shopId}/barbers/${barberId}/working-hours`),
+    barberLeave: (shopId, barberId, input) =>
+      request(`/shops/${shopId}/barbers/${barberId}/leave`, { method: 'POST', body: input }),
     setWorkingHours: (shopId, barberId, shifts) =>
       request(`/shops/${shopId}/barbers/${barberId}/working-hours`, { method: 'PUT', body: shifts }),
+  },
+  uploads: {
+    presign: (input) => request('/uploads/presign', { method: 'POST', body: input }),
+    complete: (key) => request('/uploads/complete', { method: 'POST', body: { key } }),
+  },
+  reviews: {
+    pending: () => request('/me/reviews/pending'),
+    create: async (bookingId, input) => {
+      await request(`/bookings/${bookingId}/review`, { method: 'POST', body: input });
+    },
+    ofShop: (shopId, page = 1) => requestPaged(`/shops/${shopId}/reviews`, { query: { page, limit: 20 } }),
+    report: async (id, input) => {
+      await request('/reports', { method: 'POST', body: { targetType: 'REVIEW', targetId: id, ...input } });
+    },
   },
   notifications: {
     list: (page = 1) => requestPaged('/notifications', { query: { page, limit: 20 } }),

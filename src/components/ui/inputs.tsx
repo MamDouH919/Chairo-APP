@@ -5,6 +5,11 @@ import { Box } from '@/components/gluestack/box';
 import { Input, InputField, InputSlot } from '@/components/gluestack/input';
 import { Pressable } from '@/components/gluestack/pressable';
 
+import { ChevronDown, Eye, EyeOff } from 'lucide-react-native';
+
+import { ar } from '@/i18n/ar';
+
+import { Icon } from './icon';
 import { Text } from './text';
 
 type InputRef = ComponentRef<typeof TextInput>;
@@ -68,6 +73,82 @@ export const TextField = forwardRef<InputRef, FieldProps>(function TextField(
     </Box>
   );
 });
+
+/** Hidden by default, with a show / hide button. */
+export const PasswordField = forwardRef<InputRef, Omit<FieldProps, 'prefix' | 'prefixIcon' | 'multiline'>>(
+  function PasswordField(props, ref) {
+    const [shown, setShown] = useState(false);
+    const label = shown ? ar.auth.hidePassword : ar.auth.showPassword;
+    return (
+      <Box className="gap-1">
+        <TextField
+          ref={ref}
+          ltr
+          secureTextEntry={!shown}
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={72}
+          {...props}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${props.label}`}
+          hitSlop={8}
+          onPress={() => setShown((s) => !s)}
+          className="min-h-8 flex-row items-center gap-1.5 self-start">
+          <Icon icon={shown ? EyeOff : Eye} size={16} tone="textMuted" />
+          <Text variant="caption" tone="textMuted">
+            {label}
+          </Text>
+        </Pressable>
+      </Box>
+    );
+  },
+);
+
+/** Looks like TextField but opens a picker. */
+export function SelectField({
+  label,
+  placeholder,
+  value,
+  error,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  placeholder: string;
+  value?: string | null;
+  error?: string | null;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Box className="gap-1.5">
+      <Text variant="label" tone="textMuted">
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value ?? placeholder}`}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        className={`h-14 flex-row items-center gap-2 rounded-field border-2 bg-card px-4 ${
+          error ? 'border-destructive' : 'border-border'
+        } ${disabled ? 'opacity-50' : ''}`}>
+        <Text tone={value ? 'text' : 'textSubtle'} numberOfLines={1} className="flex-1">
+          {value ?? placeholder}
+        </Text>
+        <Icon icon={ChevronDown} size={18} tone="textSubtle" />
+      </Pressable>
+      {error && (
+        <Text variant="caption" tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
+    </Box>
+  );
+}
 
 interface OtpProps {
   value: string;

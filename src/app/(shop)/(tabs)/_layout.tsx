@@ -20,7 +20,7 @@ export default function ShopTabsLayout() {
       screenOptions={{
         headerShown: false,
         animation: 'fade',
-        transitionSpec: { animation: 'timing', config: { duration: motion.fast } },
+        transitionSpec: { animation: 'timing', config: { duration: motion.tabFade } },
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen name="today" options={{ title: ar.common.today, tabBarIcon: tabIcon(CalendarClock) }} />

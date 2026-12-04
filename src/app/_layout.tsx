@@ -18,13 +18,13 @@ import { CircleAlert } from 'lucide-react-native';
 
 import { DirectionProvider } from '@/components/direction-provider';
 import { GluestackUIProvider } from '@/components/gluestack/gluestack-ui-provider';
+import { ReviewPrompt } from '@/components/review-prompt';
 import { EmptyState, OfflineBanner, ToastHost } from '@/components/ui';
 import { ar } from '@/i18n/ar';
 import { queryClient } from '@/lib/query-client';
 import { useAuth } from '@/stores/auth';
 import { useMode } from '@/stores/mode';
-import { stackTransitions } from '@/lib/transitions';
-import { useTheme } from '@/theme';
+import { stackTransitions, useTheme } from '@/theme';
 
 import '../../global.css';
 
@@ -55,6 +55,8 @@ export default function RootLayout() {
   const status = useAuth((s) => s.status);
   // Shop mode swaps the whole tab set; leaving it sends the user back through the anchor route.
   const inShop = useMode((s) => s.ready && s.mode === 'shop' && !!s.shopId);
+  const customerMode = useMode((s) => s.ready && s.mode === 'customer');
+  const userId = useAuth((s) => s.user?.id);
   const [fontsLoaded] = useFonts({
     IBMPlexSansArabic_400Regular,
     IBMPlexSansArabic_500Medium,
@@ -113,21 +115,22 @@ export default function RootLayout() {
                     <Stack.Screen name="(tabs)" options={stackTransitions.swap} />
                   </Stack.Protected>
                   <Stack.Protected guard={status === 'signedIn'}>
-                    <Stack.Screen name="staff/no-shop" />
-                    <Stack.Screen name="staff/register-shop" />
-                    <Stack.Screen name="staff/pending" />
-                    <Stack.Screen name="staff/pick-shop" />
+                    <Stack.Screen name="staff/no-shop" options={stackTransitions.swap} />
+                    <Stack.Screen name="staff/register-shop" options={stackTransitions.form} />
+                    <Stack.Screen name="staff/pending" options={stackTransitions.swap} />
+                    <Stack.Screen name="staff/pick-shop" options={stackTransitions.swap} />
                     <Stack.Screen name="shop/[slug]" />
                     <Stack.Screen name="book/[slug]" />
                     <Stack.Screen name="book/success" options={{ gestureEnabled: false, ...stackTransitions.swap }} />
                     <Stack.Screen name="booking/[id]" />
-                    <Stack.Screen name="reschedule/[id]" />
-                    <Stack.Screen name="check-in/[id]" />
+                    <Stack.Screen name="reschedule/[id]" options={stackTransitions.form} />
+                    <Stack.Screen name="check-in/[id]" options={stackTransitions.form} />
                     <Stack.Screen name="account/strikes" />
                     <Stack.Screen name="account/sessions" />
-                    <Stack.Screen name="policy" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="policy" options={stackTransitions.modal} />
                   </Stack.Protected>
                 </Stack>
+                {status === 'signedIn' && customerMode && <ReviewPrompt key={userId} />}
                 <OfflineBanner />
                 <ToastHost />
               </ThemeProvider>

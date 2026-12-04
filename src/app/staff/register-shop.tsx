@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { Linking } from 'react-native';
 
 import { Pressable } from '@/components/gluestack/pressable';
-import { Button, Card, Icon, Row, Screen, ScreenHeader, Stack, Text, TextField } from '@/components/ui';
+import { PlacePicker } from '@/components/place-picker';
+import { Button, Card, Icon, Row, Screen, ScreenHeader, SelectField, Stack, Text, TextField } from '@/components/ui';
 import { ar } from '@/i18n/ar';
-import { api } from '@/lib/api';
+import { api, type CityRef, type Governorate } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { queryClient } from '@/lib/query-client';
 import { ltr, normalizeEgyptPhone, toE164 } from '@/lib/format';
@@ -21,18 +22,22 @@ const inEgypt = (p: Pin) => p.latitude >= 22 && p.latitude <= 32 && p.longitude 
 
 /** Short self-service registration → POST /shops → PENDING until our admin approves. */
 export default function RegisterShop() {
-  const [form, setForm] = useState({ name: '', city: '', area: '', address: '', phone: '' });
+  const [form, setForm] = useState({ name: '', address: '', phone: '' });
   const [touched, setTouched] = useState(false);
   const [pin, setPin] = useState<Pin | null>(null);
   const [locating, setLocating] = useState(false);
   const [pinError, setPinError] = useState<{ text: string; settings?: boolean } | null>(null);
 
+  const [gov, setGov] = useState<Governorate | null>(null);
+  const [city, setCity] = useState<CityRef | null>(null);
+  const [picker, setPicker] = useState<'governorate' | 'city' | null>(null);
+
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   const phone = form.phone.trim() ? normalizeEgyptPhone(form.phone) : null;
   const errors = {
     name: form.name.trim().length < 2 ? ar.staff.tooShort(2) : null,
-    city: form.city.trim().length < 2 ? ar.staff.tooShort(2) : null,
-    area: form.area.trim().length < 2 ? ar.staff.tooShort(2) : null,
+    gov: gov ? null : ar.staff.governorateRequired,
+    city: city ? null : ar.staff.cityRequired,
     address: form.address.trim().length < 3 ? ar.staff.tooShort(3) : null,
     phone: form.phone.trim() && !phone ? ar.auth.phoneInvalid : null,
     pin: pin ? null : ar.staff.pinRequired,
@@ -64,8 +69,7 @@ export default function RegisterShop() {
     mutationFn: () =>
       api.staff.registerShop({
         name: form.name.trim(),
-        city: form.city.trim(),
-        area: form.area.trim(),
+        cityId: city!.id,
         address: form.address.trim(),
         latitude: pin!.latitude,
         longitude: pin!.longitude,
@@ -109,21 +113,20 @@ export default function RegisterShop() {
           maxLength={80}
           error={show('name')}
         />
-        <TextField
+        <SelectField
+          label={ar.staff.governorate}
+          placeholder={ar.staff.governoratePlaceholder}
+          value={gov?.nameAr}
+          error={show('gov')}
+          onPress={() => setPicker('governorate')}
+        />
+        <SelectField
           label={ar.staff.city}
           placeholder={ar.staff.cityPlaceholder}
-          value={form.city}
-          onChangeText={set('city')}
-          maxLength={60}
-          error={show('city')}
-        />
-        <TextField
-          label={ar.staff.area}
-          placeholder={ar.staff.areaPlaceholder}
-          value={form.area}
-          onChangeText={set('area')}
-          maxLength={80}
-          error={show('area')}
+          value={city?.nameAr}
+          error={gov ? show('city') : null}
+          disabled={!gov}
+          onPress={() => setPicker('city')}
         />
         <TextField
           label={ar.staff.address}
@@ -152,6 +155,16 @@ export default function RegisterShop() {
           error={show('phone')}
         />
       </Stack>
+      <PlacePicker
+        visible={picker !== null}
+        onClose={() => setPicker(null)}
+        governorateId={picker === 'city' ? gov?.id : null}
+        onPickGovernorate={(g) => {
+          if (g.id !== gov?.id) setCity(null);
+          setGov(g);
+        }}
+        onPick={setCity}
+      />
     </Screen>
   );
 }

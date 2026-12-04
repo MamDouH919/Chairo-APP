@@ -28,6 +28,22 @@ export const bindSession = (s: SessionBridge) => {
   session = s;
 };
 
+/** React Native's fetch may wait forever on a dead connection, which would leave loaders spinning. */
+const READ_TIMEOUT_MS = 15_000;
+/** Longer for writes: giving up early on one that the server is still processing is worse than waiting. */
+const WRITE_TIMEOUT_MS = 30_000;
+
+/** Runs `run` with a signal that aborts after `ms`. Read the body inside `run`, so a stalled body times out too. */
+async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await run(ctrl.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** One refresh at a time: the API rotates refresh tokens, a parallel refresh would revoke the session. */
 let refreshing: Promise<RefreshResult> | null = null;
 
@@ -40,12 +56,15 @@ async function refreshTokens(): Promise<RefreshResult> {
     try {
       const refreshToken = await session!.getRefreshToken();
       if (!refreshToken) return 'lost';
-      const res = await fetch(`${env.apiUrl}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
+      const { res, json } = await withTimeout(WRITE_TIMEOUT_MS, async (signal) => {
+        const res = await fetch(`${env.apiUrl}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+          signal,
+        });
+        return { res, json: (await res.json()) as ApiEnvelope<Tokens> };
       });
-      const json = (await res.json()) as ApiEnvelope<Tokens>;
       if (!json.success) return res.status === 401 || res.status === 403 ? 'lost' : 'unavailable';
       await session!.onTokens(json.data);
       return 'ok';
@@ -79,18 +98,27 @@ async function raw<T>(path: string, opts: RequestOptions, retried = false): Prom
   const token = opts.auth !== false ? session?.getAccessToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  const method = opts.method ?? 'GET';
   let res: Response;
+  let json: ApiEnvelope<T> | null;
   try {
-    res = await fetch(`${env.apiUrl}${path}${qs}`, {
-      method: opts.method ?? 'GET',
-      headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    });
+    ({ res, json } = await withTimeout(method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS, async (signal) => {
+      const res = await fetch(`${env.apiUrl}${path}${qs}`, {
+        method,
+        headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        signal,
+      });
+      const json = (await res.json().catch((e: unknown) => {
+        if (signal.aborted) throw e;
+        return null;
+      })) as ApiEnvelope<T> | null;
+      return { res, json };
+    }));
   } catch {
     throw new ApiError('NETWORK', 'Network request failed', 0);
   }
 
-  const json = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
   if (!json) throw new ApiError('INTERNAL', `Bad response (${res.status})`, res.status);
 
   if (!json.success) {

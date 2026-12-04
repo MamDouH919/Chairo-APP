@@ -25,6 +25,10 @@ export const errorMessages: Record<string, string> = {
   ACCOUNT_DELETE_BLOCKED_OWNER: 'إنت آخر مالك للمحل. انقل الملكية أو اقفل المحل الأول.',
   ACCOUNT_DELETE_BLOCKED_STAFF: 'حسابات فريق Chairo مينفعش تتمسح من هنا.',
 
+  ACCOUNT_EXISTS: 'الرقم ده ليه حساب بالفعل. سجّل دخولك بالباسورد.',
+  INVALID_CREDENTIALS: 'الرقم أو الباسورد غلط.',
+  PASSWORD_LOCKED: 'محاولات غلط كتير. استنى ربع ساعة أو غيّر الباسورد من «نسيت الباسورد».',
+
   OTP_COOLDOWN: 'استنى شوية قبل ما تطلب كود جديد.',
   OTP_DAILY_LIMIT: 'وصلت للحد اليومي للأكواد. حاول بكرة.',
   OTP_INVALID: 'الكود غلط. اتأكد منه وحاول تاني.',
@@ -32,6 +36,7 @@ export const errorMessages: Record<string, string> = {
   OTP_TOO_MANY_ATTEMPTS: 'محاولات غلط كتير. اطلب كود جديد.',
   OTP_SEND_FAILED: 'مقدرناش نبعت الكود دلوقتي. حاول تاني كمان دقيقة.',
 
+  CITY_NOT_FOUND: 'المدينة دي مش موجودة. اختارها تاني.',
   SHOP_NOT_FOUND: 'المحل ده مش موجود أو مش متاح دلوقتي.',
   SHOP_NOT_ACTIVE: 'المحل ده مش بياخد حجوزات دلوقتي.',
   BARBER_NOT_FOUND: 'الحلاق ده مش متاح.',
@@ -47,6 +52,8 @@ export const errorMessages: Record<string, string> = {
   INVALID_TIME_RANGE: 'وقت النهاية لازم يكون بعد وقت البداية.',
   NOT_SHOP_CUSTOMER: 'الشخص ده عمره ما حجز عندك.',
 
+  IMAGE_TOO_LARGE: 'الصورة كبيرة. اختار صورة أقل من 5 ميجا.',
+  IMAGE_REJECTED: 'الصورة دي مش مقبولة. جرّب صورة تانية.',
   MEDIA_NOT_FOUND: 'الصورة مش موجودة. ارفعها تاني.',
   MEDIA_NOT_UPLOADED: 'الصورة لسه مترفعتش. حاول تاني.',
   MEDIA_NOT_READY: 'الصورة لسه بتتجهز أو اترفضت. جرّب صورة تانية.',
@@ -60,6 +67,7 @@ export const errorMessages: Record<string, string> = {
   BOOKING_NOT_FOUND: 'الحجز مش موجود.',
   BOOKING_STATE_CHANGED: 'الحجز اتغير. حدّث الصفحة.',
   INVALID_TRANSITION: 'مينفعش تعمل ده دلوقتي على الحجز ده.',
+  CUSTOMER_TIME_CONFLICT: 'فيه حجز تاني في نفس الوقت ده. اختار ميعاد تاني.',
   TOO_MANY_ACTIVE_BOOKINGS: 'عندك حجزين شغالين بالفعل. الغي واحد أو استنى لما يخلص.',
   BOOKING_SUSPENDED: 'الحجز موقوف مؤقتاً على حسابك بسبب الإنذارات.',
   BOOKING_SAME_DAY_ONLY: 'تقدر تحجز في نفس اليوم بس حالياً بسبب إنذار سابق.',
@@ -75,7 +83,8 @@ export const errorMessages: Record<string, string> = {
   TOO_EARLY_FOR_NO_SHOW: 'لسه بدري تسجّله "لم يحضر". استنى وقت السماح يخلص.',
 
   CHECKIN_INVALID: 'الكود ده مش صح أو انتهى. اطلب من الحلاق يوريك الكود الجديد.',
-  CHECKIN_WINDOW_CLOSED: 'تسجيل الحضور بيفتح قبل الميعاد بنص ساعة وبيقفل لما الميعاد يخلص.',
+  CHECKIN_REQUIRED: 'لازم الزبون يمسح كود الحضور من موبايله الأول.',
+  CHECKIN_WINDOW_CLOSED: 'تسجيل الحضور بيفتح قبل الميعاد بنص ساعة وبيقفل بعد نهايته بساعتين.',
   DISPUTE_WINDOW_CLOSED: 'الاعتراض متاح خلال 24 ساعة بس.',
   APPEAL_EXISTS: 'إنت قدمت اعتراض على ده قبل كده.',
   STRIKE_NOT_FOUND: 'الإنذار ده مش موجود.',
@@ -89,6 +98,7 @@ export const errorMessages: Record<string, string> = {
   REASSIGN_NOT_PENDING: 'مفيش طلب نقل مستني على الحجز ده.',
   REASSIGN_TOO_LATE: 'الميعاد قريب أوي إننا نسأل الزبون.',
   REASSIGN_FORCE_NOT_ALLOWED: 'مينفعش تنقل الحجز من غير موافقة الزبون دلوقتي.',
+  LEAVE_NOTICE_NOT_PENDING: 'المهلة خلصت أو الحجز اتغيّر. افتح الحجز تشوف حالته.',
 
   BBOX_TOO_LARGE: 'قرّب الخريطة شوية.',
   WAITLIST_LIMIT: 'وصلت للحد الأقصى لقوائم الانتظار.',

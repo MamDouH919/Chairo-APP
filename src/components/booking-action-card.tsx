@@ -8,6 +8,7 @@ import { api, type Booking } from '@/lib/api';
 import { nextAction } from '@/lib/booking-actions';
 import { errorMessage } from '@/lib/errors';
 
+import { LeaveNoticeCard } from './leave-notice';
 import { Button, Card, Icon, Row, Stack, Text, toast } from './ui';
 import { Box } from '@/components/gluestack/box';
 
@@ -83,9 +84,13 @@ export function RunningLateCard({ booking: b, onCancel }: { booking: Booking; on
  * at all times, so it passes `hideLate`.
  */
 export function BookingActionCard({ booking: b, hideLate }: { booking: Booking; hideLate?: boolean }) {
-  const checkedIn = useCheckedIn(b.id);
+  const scannedNow = useCheckedIn(b.id);
+  const checkedIn = scannedNow || !!b.customerCheckedInAt;
   const confirm = useBookingAction(api.bookings.confirm);
   const action = nextAction(b, { checkedIn });
+
+  // details renders the full card itself; lists get the compact one
+  if (b.leaveNotice) return hideLate ? null : <LeaveNoticeCard booking={b} compact />;
 
   if (action?.kind === 'confirm') {
     return (

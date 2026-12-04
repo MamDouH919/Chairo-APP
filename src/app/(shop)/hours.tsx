@@ -2,8 +2,21 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { TimeField } from '@/components/time-picker';
-import { Button, Card, ErrorState, Row, Screen, ScreenHeader, Skeleton, Stack, Text, toast } from '@/components/ui';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Reveal,
+  Row,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  Stack,
+  Text,
+  toast,
+} from '@/components/ui';
 import { useSaveShopHours, useShopHours } from '@/hooks/manage';
+import { useTransitionEnd } from '@/hooks/use-transition-end';
 import { ar } from '@/i18n/ar';
 import { errorMessage } from '@/lib/errors';
 import { closesNextDay, dayError, toDays, toHoursPayload, type DayHours } from '@/lib/schedule';
@@ -17,6 +30,7 @@ export default function ShopHoursScreen() {
   const shopId = m?.shopId ?? '';
   const hours = useShopHours(shopId);
   const save = useSaveShopHours(shopId);
+  const arrived = useTransitionEnd();
   // Edits live in `draft`; until the first one, the days come straight from the server.
   const [draft, setDraft] = useState<DayHours[] | null>(null);
   const days = draft ?? (hours.data ? toDays(hours.data) : null);
@@ -61,67 +75,71 @@ export default function ShopHoursScreen() {
       <Stack className="gap-3 pt-2">
         <Text tone="textMuted">{ar.manage.shopHoursHint}</Text>
         {hours.isError && <ErrorState error={hours.error} onRetry={() => void hours.refetch()} />}
-        {!days && !hours.isError && [0, 1, 2].map((i) => <Skeleton key={i} height={96} />)}
+        {(!days || !arrived) && !hours.isError && [0, 1, 2].map((i) => <Skeleton key={i} height={96} />)}
         {nobody && (
           <Text variant="caption" tone="danger" accessibilityRole="alert">
             {ar.manage.emptyHours}
           </Text>
         )}
-        {days?.map((d) => (
-          <Card key={d.weekday}>
-            <Stack className="gap-3">
-              <Row className="gap-3">
-                <Text variant="heading" className="flex-1">
-                  {ar.manage.weekdays[d.weekday]}
-                </Text>
-                <Text variant="label" tone={d.isClosed ? 'textSubtle' : 'primary'}>
-                  {d.isClosed ? ar.manage.closed : ar.manage.open}
-                </Text>
-                <Switch
-                  value={!d.isClosed}
-                  onValueChange={(on) => patch(d.weekday, { isClosed: !on })}
-                  accessibilityLabel={`${ar.manage.weekdays[d.weekday]}: ${ar.manage.open}`}
-                />
-              </Row>
-              {!d.isClosed && (
-                <Stack className="gap-2">
-                  <Row className="gap-3 items-start">
-                    <TimeField
-                      label={ar.manage.from}
-                      value={d.open}
-                      onChange={(open) => patch(d.weekday, { open })}
-                      error={dayError(d)}
-                    />
-                    <TimeField
-                      label={ar.manage.to}
-                      value={d.close}
-                      onChange={(close) => patch(d.weekday, { close })}
-                      error={dayError(d)}
+        {arrived && days && (
+          <Reveal className="gap-3">
+            {days.map((d) => (
+              <Card key={d.weekday}>
+                <Stack className="gap-3">
+                  <Row className="gap-3">
+                    <Text variant="heading" className="flex-1">
+                      {ar.manage.weekdays[d.weekday]}
+                    </Text>
+                    <Text variant="label" tone={d.isClosed ? 'textSubtle' : 'primary'}>
+                      {d.isClosed ? ar.manage.closed : ar.manage.open}
+                    </Text>
+                    <Switch
+                      value={!d.isClosed}
+                      onValueChange={(on) => patch(d.weekday, { isClosed: !on })}
+                      accessibilityLabel={`${ar.manage.weekdays[d.weekday]}: ${ar.manage.open}`}
                     />
                   </Row>
-                  {dayError(d) ? (
-                    <Text variant="caption" tone="danger" accessibilityRole="alert">
-                      {ar.manage.sameTime}
-                    </Text>
-                  ) : closesNextDay(d.open, d.close) ? (
-                    <Text variant="caption" tone="textSubtle">
-                      {ar.manage.nextDay}
-                    </Text>
-                  ) : (
-                    <Box />
+                  {!d.isClosed && (
+                    <Stack className="gap-2">
+                      <Row className="gap-3 items-start">
+                        <TimeField
+                          label={ar.manage.from}
+                          value={d.open}
+                          onChange={(open) => patch(d.weekday, { open })}
+                          error={dayError(d)}
+                        />
+                        <TimeField
+                          label={ar.manage.to}
+                          value={d.close}
+                          onChange={(close) => patch(d.weekday, { close })}
+                          error={dayError(d)}
+                        />
+                      </Row>
+                      {dayError(d) ? (
+                        <Text variant="caption" tone="danger" accessibilityRole="alert">
+                          {ar.manage.sameTime}
+                        </Text>
+                      ) : closesNextDay(d.open, d.close) ? (
+                        <Text variant="caption" tone="textSubtle">
+                          {ar.manage.nextDay}
+                        </Text>
+                      ) : (
+                        <Box />
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="md"
+                        fullWidth={false}
+                        label={ar.manage.copyToAll}
+                        onPress={() => copyToAll(d)}
+                      />
+                    </Stack>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    fullWidth={false}
-                    label={ar.manage.copyToAll}
-                    onPress={() => copyToAll(d)}
-                  />
                 </Stack>
-              )}
-            </Stack>
-          </Card>
-        ))}
+              </Card>
+            ))}
+          </Reveal>
+        )}
       </Stack>
     </Screen>
   );

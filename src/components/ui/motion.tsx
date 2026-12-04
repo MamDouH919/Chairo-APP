@@ -2,7 +2,6 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Extrapolation,
-  FadeInDown,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
@@ -13,7 +12,7 @@ import Animated, {
 
 import { withUniwind } from 'uniwind';
 
-import { motion, springs } from '@/theme';
+import { entering, motion, springs, staggerDelay } from '@/theme';
 
 /**
  * Motion primitives. Everything here animates transform/opacity only (no layout), and Reanimated's
@@ -65,11 +64,7 @@ export function PressableScale({
   );
 }
 
-/**
- * Entrance for a block of content: fades in while rising a few dp. `index` staggers siblings in a list.
- * Keep to the stock preset: on web, `.withInitialValues()` leaves the view absolutely positioned (it
- * overlaps its siblings) and custom `.easing()` is unsupported.
- */
+/** Entrance for a block of content (the `entering.rise` preset). `index` staggers siblings. */
 export function Reveal({
   children,
   index = 0,
@@ -85,12 +80,21 @@ export function Reveal({
 }) {
   return (
     <UniView
-      entering={FadeInDown.duration(motion.slow).delay(delay + Math.min(index, motion.staggerCap) * motion.stagger)}
+      entering={entering.rise(delay + staggerDelay(index))}
       {...(className === undefined ? null : { className })}
       style={style}>
       {children}
     </UniView>
   );
+}
+
+/**
+ * `Reveal` for list rows: only the first few animate. Later rows (scrolled to, or loaded by "load more")
+ * appear immediately instead of fading in under the user's finger.
+ */
+export function ListReveal({ index, children }: { index: number; children: ReactNode }) {
+  if (index >= motion.staggerCap) return <>{children}</>;
+  return <Reveal index={index}>{children}</Reveal>;
 }
 
 const ScrollContext = createContext<SharedValue<number> | null>(null);

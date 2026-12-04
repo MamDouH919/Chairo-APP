@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
 
 import { Box } from '@/components/gluestack/box';
@@ -9,8 +9,8 @@ import { SummaryLine } from '@/components/booking-steps';
 import { Button, Card, Icon, Screen, Skeleton, Stack, Text } from '@/components/ui';
 import { useBooking } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
-import { formatPrice, formatRelativeDay, formatTime } from '@/lib/format';
-import { radius } from '@/theme';
+import { formatPrice, formatRelativeDay, formatTime, serviceLabel } from '@/lib/format';
+import { entering, radius } from '@/theme';
 
 const AView = withUniwind(Animated.View);
 
@@ -31,11 +31,11 @@ export default function BookingSuccess() {
       }>
       <Stack className="items-center gap-6 pt-12">
         <AView
-          entering={ZoomIn.springify().damping(14)}
+          entering={entering.celebrate()}
           className="h-24 w-24 items-center justify-center rounded-full bg-success">
           <Icon icon={Check} size={44} tone="onPrimary" strokeWidth={3} />
         </AView>
-        <AView entering={FadeInDown.delay(120).duration(320)} className="gap-2">
+        <AView entering={entering.rise(120)} className="gap-2">
           <Text variant="display" align="center" accessibilityRole="header">
             {ar.book.successTitle}
           </Text>
@@ -44,7 +44,7 @@ export default function BookingSuccess() {
           </Text>
         </AView>
 
-        <AView entering={FadeInDown.delay(200).duration(320)} className="self-stretch">
+        <AView entering={entering.rise(200)} className="self-stretch">
           {b ? (
             <Card className="gap-3">
               <Box className="gap-1 rounded-lg bg-secondary py-4">
@@ -61,7 +61,7 @@ export default function BookingSuccess() {
                 </Text>
               </Box>
               <Box>
-                <SummaryLine label={ar.bookings.service} value={b.service?.name ?? '—'} />
+                <SummaryLine label={ar.bookings.service} value={serviceLabel(b)} />
                 <SummaryLine label={ar.bookings.barber} value={b.barber.displayName} />
                 <SummaryLine
                   label={ar.bookings.when}

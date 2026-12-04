@@ -9,6 +9,7 @@ import {
   Card,
   ErrorState,
   IconButton,
+  Reveal,
   Row,
   Screen,
   ScreenHeader,
@@ -18,6 +19,7 @@ import {
   toast,
 } from '@/components/ui';
 import { useSaveWorkingHours, useShopHours, useWorkingHours } from '@/hooks/manage';
+import { useTransitionEnd } from '@/hooks/use-transition-end';
 import { ar } from '@/i18n/ar';
 import { errorMessage } from '@/lib/errors';
 import {
@@ -42,6 +44,7 @@ export default function BarberHours() {
   const shifts = useWorkingHours(shopId, barberId);
   const shopHours = useShopHours(shopId);
   const save = useSaveWorkingHours(shopId, barberId);
+  const arrived = useTransitionEnd();
   // Edits live in `draft`; until the first one, the week comes straight from the server.
   const [draft, setDraft] = useState<WeekShifts | null>(null);
   const week = draft ?? (shifts.data ? toWeekShifts(shifts.data) : null);
@@ -56,7 +59,7 @@ export default function BarberHours() {
     setDay(weekday, on ? [{ start, end }] : []);
   };
 
-  const useShop = () => {
+  const copyShopHours = () => {
     if (!shopHours.data) return;
     const next: WeekShifts = {};
     for (const w of WEEK_ORDER) {
@@ -64,7 +67,7 @@ export default function BarberHours() {
       next[w] = h && !h.isClosed && h.open && h.close ? [{ start: h.open, end: h.close }] : [];
     }
     setDraft(next);
-    toast(ar.manage.useShopHoursDone);
+    toast(ar.manage.copyShopHoursDone);
   };
 
   const problem = week ? weekProblem(week) : null;
@@ -92,8 +95,10 @@ export default function BarberHours() {
       <Stack className="gap-3 pt-2">
         <Text tone="textMuted">{ar.manage.myHoursHint}</Text>
         {shifts.isError && <ErrorState error={shifts.error} onRetry={() => void shifts.refetch()} />}
-        {!week && !shifts.isError && [0, 1, 2].map((i) => <Skeleton key={i} height={96} />)}
-        {week && shopHours.data && <Button variant="secondary" label={ar.manage.useShopHours} onPress={useShop} />}
+        {(!week || !arrived) && !shifts.isError && [0, 1, 2].map((i) => <Skeleton key={i} height={96} />)}
+        {arrived && week && shopHours.data && (
+          <Button variant="secondary" label={ar.manage.copyShopHoursLabel} onPress={copyShopHours} />
+        )}
         {problem && (
           <Text variant="caption" tone="danger" accessibilityRole="alert">
             {ar.manage.weekdays[problem.weekday]}:{' '}
@@ -104,87 +109,90 @@ export default function BarberHours() {
                 : ar.manage.tooMany}
           </Text>
         )}
-        {week &&
-          WEEK_ORDER.map((weekday) => {
-            const day = week[weekday] ?? [];
-            const on = day.length > 0;
-            const clash = overlapping(day);
-            return (
-              <Card key={weekday}>
-                <Stack className="gap-3">
-                  <Row className="gap-3">
-                    <Text variant="heading" className="flex-1">
-                      {ar.manage.weekdays[weekday]}
-                    </Text>
-                    <Text variant="label" tone={on ? 'primary' : 'textSubtle'}>
-                      {on ? ar.manage.working : ar.manage.dayOff}
-                    </Text>
-                    <Switch
-                      value={on}
-                      onValueChange={(v) => toggle(weekday, v)}
-                      accessibilityLabel={`${ar.manage.weekdays[weekday]}: ${ar.manage.working}`}
-                    />
-                  </Row>
-                  {day.map((s, i) => (
-                    <Stack key={i} className="gap-1">
-                      <Row className="gap-3 items-end">
-                        <TimeField
-                          label={ar.manage.from}
-                          value={s.start}
-                          error={shiftError(s) || clash}
-                          onChange={(start) =>
-                            setDay(
-                              weekday,
-                              day.map((x, j) => (j === i ? { ...x, start } : x)),
-                            )
-                          }
-                        />
-                        <TimeField
-                          label={ar.manage.to}
-                          value={s.end}
-                          error={shiftError(s) || clash}
-                          onChange={(end) =>
-                            setDay(
-                              weekday,
-                              day.map((x, j) => (j === i ? { ...x, end } : x)),
-                            )
-                          }
-                        />
-                        {day.length > 1 && (
-                          <IconButton
-                            icon={Trash2}
-                            label={ar.manage.removeShift}
-                            variant="ghost"
-                            onPress={() =>
+        {arrived && week && (
+          <Reveal className="gap-3">
+            {WEEK_ORDER.map((weekday) => {
+              const day = week[weekday] ?? [];
+              const on = day.length > 0;
+              const clash = overlapping(day);
+              return (
+                <Card key={weekday}>
+                  <Stack className="gap-3">
+                    <Row className="gap-3">
+                      <Text variant="heading" className="flex-1">
+                        {ar.manage.weekdays[weekday]}
+                      </Text>
+                      <Text variant="label" tone={on ? 'primary' : 'textSubtle'}>
+                        {on ? ar.manage.working : ar.manage.dayOff}
+                      </Text>
+                      <Switch
+                        value={on}
+                        onValueChange={(v) => toggle(weekday, v)}
+                        accessibilityLabel={`${ar.manage.weekdays[weekday]}: ${ar.manage.working}`}
+                      />
+                    </Row>
+                    {day.map((s, i) => (
+                      <Stack key={i} className="gap-1">
+                        <Row className="gap-3 items-end">
+                          <TimeField
+                            label={ar.manage.from}
+                            value={s.start}
+                            error={shiftError(s) || clash}
+                            onChange={(start) =>
                               setDay(
                                 weekday,
-                                day.filter((_, j) => j !== i),
+                                day.map((x, j) => (j === i ? { ...x, start } : x)),
                               )
                             }
                           />
+                          <TimeField
+                            label={ar.manage.to}
+                            value={s.end}
+                            error={shiftError(s) || clash}
+                            onChange={(end) =>
+                              setDay(
+                                weekday,
+                                day.map((x, j) => (j === i ? { ...x, end } : x)),
+                              )
+                            }
+                          />
+                          {day.length > 1 && (
+                            <IconButton
+                              icon={Trash2}
+                              label={ar.manage.removeShift}
+                              variant="ghost"
+                              onPress={() =>
+                                setDay(
+                                  weekday,
+                                  day.filter((_, j) => j !== i),
+                                )
+                              }
+                            />
+                          )}
+                        </Row>
+                        {!shiftError(s) && closesNextDay(s.start, s.end) && (
+                          <Text variant="caption" tone="textSubtle">
+                            {ar.manage.nextDay}
+                          </Text>
                         )}
-                      </Row>
-                      {!shiftError(s) && closesNextDay(s.start, s.end) && (
-                        <Text variant="caption" tone="textSubtle">
-                          {ar.manage.nextDay}
-                        </Text>
-                      )}
-                    </Stack>
-                  ))}
-                  {on && (
-                    <Button
-                      variant="ghost"
-                      size="md"
-                      fullWidth={false}
-                      icon={Plus}
-                      label={ar.manage.addShift}
-                      onPress={() => setDay(weekday, [...day, { start: '18:00', end: '22:00' }])}
-                    />
-                  )}
-                </Stack>
-              </Card>
-            );
-          })}
+                      </Stack>
+                    ))}
+                    {on && (
+                      <Button
+                        variant="ghost"
+                        size="md"
+                        fullWidth={false}
+                        icon={Plus}
+                        label={ar.manage.addShift}
+                        onPress={() => setDay(weekday, [...day, { start: '18:00', end: '22:00' }])}
+                      />
+                    )}
+                  </Stack>
+                </Card>
+              );
+            })}
+          </Reveal>
+        )}
       </Stack>
     </Screen>
   );

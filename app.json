@@ -54,7 +54,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Chairo بيستخدم موقعك مرة واحدة عشان يحفظ مكان محلك على الخريطة"
+          "locationWhenInUsePermission": "Chairo بيستخدم موقعك عشان يعرض محلات مدينتك الأول، ويحفظ مكان محلك لو إنت صاحب محل"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Chairo بيستخدم صورك عشان تختار صورة حسابك أو صورة المحل",
+          "cameraPermission": false
         }
       ],
       "expo-status-bar",

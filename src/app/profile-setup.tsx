@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useAuth } from '@/stores/auth';
 
-/** Shown once after the first OTP login (isNewUser or no name yet). */
+/** For accounts with no name yet (sign-up asks for it, older accounts may not have one). */
 export default function ProfileSetup() {
   const [name, setName] = useState(useAuth.getState().user?.name ?? '');
   const [touched, setTouched] = useState(false);

@@ -5,6 +5,7 @@ const HOUR = 60 * MIN;
 
 /** Mirrors `POLICY` in chairo-api. The API has no `can*` flags for these, so a stale answer ends in a mapped error. */
 const CHECKIN_WINDOW_BEFORE_MIN = 30;
+const CHECKIN_WINDOW_AFTER_END_MIN = 120;
 const DISPUTE_WINDOW_HOURS = 24;
 const LATE_REPORT_WINDOW_HOURS = 24;
 const LATE_REPORT_MIN_DELAY_MIN = 15;
@@ -13,12 +14,12 @@ const CHECKIN_STATUSES: BookingStatus[] = ['BOOKED', 'CONFIRMED', 'UNCONFIRMED',
 
 type Rules = Pick<Booking, 'status' | 'startsAt' | 'endsAt' | 'delayMin' | 'noShowAt'>;
 
-export function canCheckIn(b: Rules, now = new Date()) {
+export function canCheckIn(b: Pick<Rules, 'status' | 'startsAt' | 'endsAt'>, now = new Date()) {
   const t = now.getTime();
   return (
     CHECKIN_STATUSES.includes(b.status) &&
     t >= new Date(b.startsAt).getTime() - CHECKIN_WINDOW_BEFORE_MIN * MIN &&
-    t <= new Date(b.endsAt).getTime()
+    t <= new Date(b.endsAt).getTime() + CHECKIN_WINDOW_AFTER_END_MIN * MIN
   );
 }
 
@@ -42,8 +43,9 @@ export function nextAction(
   b: Rules & Pick<Booking, 'canReschedule'>,
   { now = new Date(), checkedIn = false }: { now?: Date; checkedIn?: boolean } = {},
 ): BookingAction | null {
-  if (b.status === 'BOOKED' || b.status === 'UNCONFIRMED') return { kind: 'confirm' };
+  // first: the barber can't start without it, and being there beats saying "I'm coming"
   if (!checkedIn && canCheckIn(b, now)) return { kind: 'checkIn' };
+  if (!checkedIn && (b.status === 'BOOKED' || b.status === 'UNCONFIRMED')) return { kind: 'confirm' };
   if (b.delayMin && b.canReschedule) return { kind: 'late', delayMin: b.delayMin };
   return null;
 }

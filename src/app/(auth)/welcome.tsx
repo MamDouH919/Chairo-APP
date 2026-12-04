@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Platform, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
 
 import { BrandMark } from '@/components/brand';
@@ -18,6 +18,7 @@ import { Box } from '@/components/gluestack/box';
 import { Avatar, ChevronForward, Icon, PressableScale, Reveal, Row, Text } from '@/components/ui';
 import { ar } from '@/i18n/ar';
 import { useMode } from '@/stores/mode';
+import { entering, staggerDelay } from '@/theme';
 
 const AView = withUniwind(Animated.View);
 
@@ -25,7 +26,7 @@ const FEATURE_ICONS = [UserRoundCheck, CalendarClock, BellRing];
 
 function start(intent: 'customer' | 'barber') {
   useMode.getState().setIntent(intent);
-  router.push({ pathname: '/phone', params: { as: intent } });
+  router.push({ pathname: '/login', params: { as: intent } });
 }
 
 /** A big two-line entry: easy to hit and to tell apart at a glance. */
@@ -139,16 +140,16 @@ export default function Welcome() {
 
         <Box className="flex-1 justify-center gap-6">
           {showPreview && (
-            <AView entering={FadeInDown.duration(480)}>
+            <AView entering={entering.rise()}>
               <TicketPreview />
             </AView>
           )}
-          <AView entering={FadeInDown.duration(420)}>
+          <AView entering={entering.rise()}>
             <Text variant="jumbo" tone="onInk">
               {ar.welcome.title}
             </Text>
           </AView>
-          <AView entering={FadeInDown.duration(420).delay(80)}>
+          <AView entering={entering.rise(staggerDelay(1))}>
             <Text variant="body" tone="onInkMuted">
               {ar.welcome.subtitle}
             </Text>
@@ -157,7 +158,7 @@ export default function Welcome() {
           {!showPreview && (
             <Box className="gap-3">
               {ar.welcome.features.map((f, i) => (
-                <AView key={f} entering={FadeInDown.duration(380).delay(160 + i * 70)}>
+                <AView key={f} entering={entering.rise(staggerDelay(2 + i))}>
                   <Row className="gap-3">
                     <Box className="h-11 w-11 items-center justify-center rounded-md bg-ink-foreground/10">
                       <Icon icon={FEATURE_ICONS[i]} size="md" tone="onInk" />
@@ -173,8 +174,8 @@ export default function Welcome() {
         </Box>
 
         <Box className="gap-3">
-          {/* Same phone OTP for both; the choice only sets the starting mode and the copy. */}
-          <Reveal delay={220}>
+          {/* Same login for both; the choice only sets the starting mode and the copy. */}
+          <Reveal index={4}>
             <Entry
               icon={UserRound}
               label={ar.welcome.customerCta}
@@ -183,7 +184,7 @@ export default function Welcome() {
               onPress={() => start('customer')}
             />
           </Reveal>
-          <Reveal delay={290}>
+          <Reveal index={5}>
             <Entry
               icon={Scissors}
               label={ar.welcome.barberCta}

@@ -6,6 +6,7 @@ import { Box } from '@/components/gluestack/box';
 import { Pressable } from '@/components/gluestack/pressable';
 import { BookingActionCard, RunningLateCard } from '@/components/booking-action-card';
 import { StatusBadge } from '@/components/booking-card';
+import { LeaveNoticeCard } from '@/components/leave-notice';
 import { NoteSheet } from '@/components/note-sheet';
 import {
   Avatar,
@@ -13,6 +14,7 @@ import {
   Card,
   ErrorState,
   Icon,
+  Reveal,
   Row,
   Screen,
   ScreenHeader,
@@ -21,24 +23,27 @@ import {
   Skeleton,
   Stack,
   Text,
+  TextField,
   toast,
 } from '@/components/ui';
-import { useBooking, useBookingAction, useMyRecord } from '@/hooks/queries';
+import { useBooking, useBookingAction, useMyRecord, usePendingReviews } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
 import { api, type BookingDetail } from '@/lib/api';
 import { canDispute, canReportLate } from '@/lib/booking-actions';
 import { errorMessage } from '@/lib/errors';
-import { formatDuration, formatPrice, formatRelativeDay, formatTime, timeAgo } from '@/lib/format';
+import { cancelReasonText, formatDuration, formatPrice, formatRelativeDay, formatTime, serviceLabel, timeAgo } from '@/lib/format';
+import { useReviewPrompt } from '@/stores/review-prompt';
 import { radius } from '@/theme';
 
 export default function BookingDetails() {
   const { id, cancel: cancelParam } = useLocalSearchParams<{ id: string; cancel?: string }>();
   const q = useBooking(id);
   const record = useMyRecord().data;
+  const toReview = usePendingReviews().data?.find((p) => p.bookingId === id);
   const [askCancel, setAskCancel] = useState(cancelParam === '1');
   const [sheet, setSheet] = useState<'dispute' | 'reportLate' | null>(null);
 
-  const cancel = useBookingAction((bid: string) => api.bookings.cancel(bid));
+  const cancel = useBookingAction((reason: string) => api.bookings.cancel(id, reason || undefined));
   const dispute = useBookingAction((note: string) => api.bookings.dispute(id, note));
   const reportLate = useBookingAction((note: string) => api.bookings.reportLate(id, note || undefined));
 
@@ -63,6 +68,7 @@ export default function BookingDetails() {
 
   const b = q.data;
   const tz = b.shop.timezone;
+  const cancelReason = cancelReasonText(b);
   // The API waives the penalty once the barber reports a delay, but isLateIfCancelledNow doesn't account for it.
   const lateCancel = b.isLateIfCancelledNow && !b.delayMin;
   const alreadyDisputed = [...(record?.active ?? []), ...(record?.history ?? [])].some(
@@ -71,7 +77,7 @@ export default function BookingDetails() {
 
   // While the barber is late, RunningLateCard already offers both.
   const footer =
-    !b.delayMin && (b.canReschedule || b.canCancel) ? (
+    !b.delayMin && !b.leaveNotice && (b.canReschedule || b.canCancel) ? (
       <Row className="gap-2">
         {b.canReschedule && (
           <Box className="flex-1">
@@ -91,59 +97,75 @@ export default function BookingDetails() {
     ) : undefined;
 
   return (
-    <Screen header={header} footer={footer} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
+    <Screen header={header} footer={footer} onRefresh={() => q.refetch()}>
       <Stack className="gap-6">
+        <LeaveNoticeCard booking={b} />
         <RunningLateCard booking={b} onCancel={() => setAskCancel(true)} />
         <BookingActionCard booking={b} hideLate />
 
-        <Card tone="ink" className="gap-4 p-5">
-          <Row className="justify-between">
-            <StatusBadge status={b.status} />
-            <Text variant="caption" tone="onInkMuted">
-              {ar.bookings.code}:{' '}
-              <Text variant="bodyStrong" tone="onInk" className="tracking-widest">
-                {b.code}
-              </Text>
-            </Text>
-          </Row>
-          <Box>
-            <Text variant="overline" tone="onInkMuted">
-              {formatRelativeDay(b.startsAt, tz)}
-            </Text>
-            <Text variant="display" tone="onInk">
-              {formatTime(b.startsAt, tz)}
-            </Text>
-          </Box>
-          <Row className="gap-3">
-            <Avatar name={b.barber.displayName} size={44} />
-            <Box className="flex-1">
-              <Text variant="bodyStrong" tone="onInk">
-                {b.service?.name} {ar.book.with} {b.barber.displayName}
-              </Text>
+        <Reveal>
+          <Card tone="ink" className="gap-4 p-5">
+            <Row className="justify-between">
+              <StatusBadge status={b.status} />
               <Text variant="caption" tone="onInkMuted">
-                {formatDuration(b.durationMin)} · {formatPrice(b.priceEgp)}
+                {ar.bookings.code}:{' '}
+                <Text variant="bodyStrong" tone="onInk" className="tracking-widest">
+                  {b.code}
+                </Text>
+              </Text>
+            </Row>
+            <Box>
+              <Text variant="overline" tone="onInkMuted">
+                {formatRelativeDay(b.startsAt, tz)}
+              </Text>
+              <Text variant="display" tone="onInk">
+                {formatTime(b.startsAt, tz)}
               </Text>
             </Box>
-          </Row>
-        </Card>
+            <Row className="gap-3">
+              <Avatar name={b.barber.displayName} url={b.barber.photoUrl} size={44} />
+              <Box className="flex-1">
+                <Text variant="bodyStrong" tone="onInk">
+                  {serviceLabel(b)} {ar.book.with} {b.barber.displayName}
+                </Text>
+                <Text variant="caption" tone="onInkMuted">
+                  {formatDuration(b.durationMin)} · {formatPrice(b.priceEgp)}
+                </Text>
+              </Box>
+            </Row>
+          </Card>
+        </Reveal>
 
-        <Card>
-          <InfoRow
-            icon={MapPin}
-            label={ar.bookings.where}
-            value={b.shop.name}
-            sub={b.shop.address ?? undefined}
-            onPress={() => router.push({ pathname: '/shop/[slug]', params: { slug: b.shop.slug } })}
-          />
-          <InfoRow icon={UserRound} label={ar.bookings.barber} value={b.barber.displayName} />
-          <InfoRow icon={Scissors} label={ar.bookings.service} value={b.service?.name ?? '—'} />
-          <InfoRow
-            icon={CalendarClock}
-            label={ar.bookings.when}
-            value={`${formatRelativeDay(b.startsAt, tz)}، ${formatTime(b.startsAt, tz)} – ${formatTime(b.endsAt, tz)}`}
-            last
-          />
-        </Card>
+        {cancelReason ? (
+          <Reveal>
+            <Card className="gap-1">
+              <Text variant="caption" tone="danger">
+                {ar.bookings.cancelReason}
+              </Text>
+              <Text>{cancelReason}</Text>
+            </Card>
+          </Reveal>
+        ) : null}
+
+        <Reveal index={1}>
+          <Card>
+            <InfoRow
+              icon={MapPin}
+              label={ar.bookings.where}
+              value={b.shop.name}
+              sub={b.shop.address ?? undefined}
+              onPress={() => router.push({ pathname: '/shop/[slug]', params: { slug: b.shop.slug } })}
+            />
+            <InfoRow icon={UserRound} label={ar.bookings.barber} value={b.barber.displayName} />
+            <InfoRow icon={Scissors} label={ar.bookings.service} value={serviceLabel(b)} />
+            <InfoRow
+              icon={CalendarClock}
+              label={ar.bookings.when}
+              value={`${formatRelativeDay(b.startsAt, tz)}، ${formatTime(b.startsAt, tz)} – ${formatTime(b.endsAt, tz)}`}
+              last
+            />
+          </Card>
+        </Reveal>
 
         {b.note ? (
           <Box>
@@ -156,6 +178,7 @@ export default function BookingDetails() {
 
         {b.timeline.length > 0 && <Timeline booking={b} />}
 
+        {toReview && <Button label={ar.review.cta} onPress={() => useReviewPrompt.getState().open(toReview)} />}
         {canDispute(b) && !alreadyDisputed && (
           <Button label={ar.bookings.dispute} variant="secondary" onPress={() => setSheet('dispute')} />
         )}
@@ -213,8 +236,8 @@ export default function BookingDetails() {
         late={lateCancel}
         loading={cancel.isPending}
         onClose={() => setAskCancel(false)}
-        onConfirm={() =>
-          cancel.mutate(b.id, {
+        onConfirm={(reason) =>
+          cancel.mutate(reason, {
             onSuccess: () => {
               setAskCancel(false);
               toast(ar.bookings.cancelled);
@@ -307,8 +330,9 @@ function CancelSheet({
   late: boolean;
   loading: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (reason: string) => void;
 }) {
+  const [reason, setReason] = useState('');
   return (
     <Sheet visible={visible} onClose={onClose}>
       <Box
@@ -322,7 +346,14 @@ function CancelSheet({
         {late ? ar.bookings.cancelLate : ar.bookings.cancelFree}
       </Text>
       <Stack className="mt-2 gap-2 self-stretch">
-        <Button label={ar.bookings.cancelConfirm} variant="danger" loading={loading} onPress={onConfirm} />
+        <TextField
+          label={ar.bookings.cancelReasonLabel}
+          value={reason}
+          onChangeText={setReason}
+          multiline
+          maxLength={300}
+        />
+        <Button label={ar.bookings.cancelConfirm} variant="danger" loading={loading} onPress={() => onConfirm(reason.trim())} />
         <Button label={ar.bookings.keep} variant="ghost" onPress={onClose} />
       </Stack>
     </Sheet>

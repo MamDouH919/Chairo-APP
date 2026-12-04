@@ -10,6 +10,7 @@ import {
   Moon,
   PencilLine,
   Phone,
+  Camera,
   Scissors,
   ShieldAlert,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { switchToShopMode } from '@/components/mode-menu';
+import { PhotoSheet } from '@/components/photo-sheet';
 import { Avatar, Button, Card, ListRow, Reveal, Screen, Sheet, Stack, Text, TextField, toast } from '@/components/ui';
 import { useAppConfig } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
@@ -30,11 +32,13 @@ import { formatPhone, whatsappUrl } from '@/lib/format';
 import { useAuth } from '@/stores/auth';
 import { useHasShops } from '@/stores/mode';
 import { Box } from '@/components/gluestack/box';
+import { Pressable } from '@/components/gluestack/pressable';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
   const user = useAuth((s) => s.user);
   const [editing, setEditing] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const support = useAppConfig().data?.support;
@@ -51,7 +55,12 @@ export default function Account() {
         <Reveal index={0}>
           <Card tone="ink" className="p-5">
             <Box className="flex-row items-center gap-4">
-              <Avatar name={user?.name ?? '?'} size={64} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={ar.photo.myPhoto}
+                onPress={() => setPhotoOpen(true)}>
+                <Avatar name={user?.name ?? '?'} url={user?.avatarUrl} size={64} />
+              </Pressable>
               <Box className="flex-1 gap-0.5">
                 <Text variant="heading" tone="onInk">
                   {user?.name}
@@ -79,6 +88,12 @@ export default function Account() {
         <Reveal index={2}>
           <Card padded={false} className="overflow-hidden">
             <ListRow icon={PencilLine} title={ar.account.editName} onPress={() => setEditing(true)} />
+            <ListRow
+              icon={Camera}
+              title={ar.photo.myPhoto}
+              value={ar.photo.optional}
+              onPress={() => setPhotoOpen(true)}
+            />
             <ListRow icon={ShieldAlert} title={ar.account.record} onPress={() => router.push('/account/strikes')} />
             <ListRow icon={Smartphone} title={ar.account.sessions} onPress={() => router.push('/account/sessions')} />
             <ListRow icon={ShieldCheck} title={ar.account.policy} onPress={() => router.push('/policy')} />
@@ -105,6 +120,14 @@ export default function Account() {
         </Text>
       </Stack>
 
+      <PhotoSheet
+        visible={photoOpen}
+        onClose={() => setPhotoOpen(false)}
+        title={ar.photo.myPhoto}
+        hasPhoto={!!user?.avatarUrl}
+        target={{ purpose: 'AVATAR' }}
+        attach={async (avatarMediaId) => useAuth.getState().setUser(await api.me.update({ avatarMediaId }))}
+      />
       <EditNameSheet visible={editing} onClose={() => setEditing(false)} />
       {support && <HelpSheet visible={helpOpen} support={support} onClose={() => setHelpOpen(false)} />}
       <ConfirmSheet

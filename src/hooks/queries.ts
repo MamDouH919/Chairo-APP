@@ -1,16 +1,19 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api, type Paged } from '@/lib/api';
+import { api, type CreateReviewInput, type Paged, type PendingReview } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 
 /** Private data is keyed by user, so a cached response can never show up under another account. */
 const mine = () => ['user', useAuth.getState().user?.id ?? 'anonymous'] as const;
 
+type FeedParams = { cityId?: number; coords?: { lat: number; lng: number }; q?: string };
+
 export const qk = {
-  featured: ['shops', 'featured'] as const,
+  feed: (p: FeedParams) => ['shops', 'feed', p] as const,
+  places: ['places'] as const,
   shop: (slug: string) => ['shops', slug] as const,
-  availability: (slug: string, serviceId: string, barberId: string, date: string) =>
-    ['availability', slug, serviceId, barberId, date] as const,
+  availability: (slug: string, serviceIds: string[], barberId: string, date: string) =>
+    ['availability', slug, serviceIds.join(','), barberId, date] as const,
   policy: ['policy'] as const,
   appConfig: ['app-config'] as const,
 
@@ -21,6 +24,7 @@ export const qk = {
   checkedIn: (id: string) => [...mine(), 'checked-in', id] as const,
   notifications: () => [...mine(), 'notifications'] as const,
   unread: () => [...qk.notifications(), 'unread'] as const,
+  pendingReviews: () => [...mine(), 'pending-reviews'] as const,
   record: () => [...mine(), 'record'] as const,
   sessions: () => [...mine(), 'sessions'] as const,
 };
@@ -28,21 +32,34 @@ export const qk = {
 const nextPage = <T>({ meta }: Paged<T>) => (meta.page < meta.totalPages ? meta.page + 1 : undefined);
 const allItems = <T>(data: { pages: Paged<T>[] }) => data.pages.flatMap((p) => p.items);
 
-export const useFeaturedShops = () => useQuery({ queryKey: qk.featured, queryFn: api.shops.featured });
+/** Home's list. Keeps the previous rows on screen while a new search or city loads. */
+export const useShopFeed = (p: FeedParams, enabled: boolean) =>
+  useInfiniteQuery({
+    queryKey: qk.feed(p),
+    queryFn: ({ pageParam }) => api.shops.feed({ ...p, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
+    select: allItems,
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+/** Governorates and cities: fixed data, fetched once per app run. */
+export const usePlaces = () => useQuery({ queryKey: qk.places, queryFn: api.places.list, staleTime: Infinity });
 
 export const useShop = (slug: string) =>
   useQuery({ queryKey: qk.shop(slug), queryFn: () => api.shops.bySlug(slug), enabled: !!slug });
 
-export const useAvailability = (slug: string, params: { serviceId?: string; barberId?: string; date: string }) =>
+export const useAvailability = (slug: string, params: { serviceIds?: string[]; barberId?: string; date: string }) =>
   useQuery({
-    queryKey: qk.availability(slug, params.serviceId ?? '', params.barberId ?? 'any', params.date),
+    queryKey: qk.availability(slug, params.serviceIds ?? [], params.barberId ?? 'any', params.date),
     queryFn: () =>
       api.shops.availability(slug, {
-        serviceId: params.serviceId!,
+        serviceIds: params.serviceIds!,
         barberId: params.barberId ?? 'any',
         date: params.date,
       }),
-    enabled: !!params.serviceId && !!slug,
+    enabled: !!params.serviceIds?.length && !!slug,
     staleTime: 30_000, // the API caches slots for 60 s
   });
 
@@ -59,8 +76,8 @@ export const useBooking = (id: string) =>
   useQuery({ queryKey: qk.booking(id), queryFn: () => api.bookings.get(id), enabled: !!id });
 
 /**
- * The booking response doesn't say whether the customer checked in yet, so this remembers it
- * for the session. Nothing fetches it: `useCheckIn` writes it, sign-out clears it.
+ * Remembers a scan for the session, so the card moves on before the booking refetches
+ * (`customerCheckedInAt` on the booking is the lasting answer). Nothing fetches it: `useCheckIn` writes it, sign-out clears it.
  */
 export const useCheckedIn = (id: string) =>
   useQuery({
@@ -77,10 +94,17 @@ export function useCheckIn(id: string) {
     mutationFn: (token: string) => api.bookings.checkIn(id, token),
     onSuccess: () => {
       qc.setQueryData(qk.checkedIn(id), true);
-      return qc.invalidateQueries({ queryKey: qk.booking(id) });
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: qk.booking(id) }),
+        qc.invalidateQueries({ queryKey: qk.allBookings() }),
+      ]);
     },
   });
 }
+
+/** The barbers a booking with a leave notice can move to; only fetched while the picker is open. */
+export const useLeaveOptions = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: [...qk.booking(id), 'leave-options'], queryFn: () => api.bookings.leaveOptions(id), enabled });
 
 export const useNotifications = () =>
   useInfiniteQuery({
@@ -93,6 +117,30 @@ export const useNotifications = () =>
 
 export const useUnreadCount = () =>
   useQuery({ queryKey: qk.unread(), queryFn: api.notifications.unreadCount, refetchInterval: 60_000 });
+
+/** Polled (foreground only), so the rating popup shows up soon after the barber taps "finish". */
+export const usePendingReviews = (enabled = true) =>
+  useQuery({
+    queryKey: qk.pendingReviews(),
+    queryFn: api.reviews.pending,
+    enabled,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+  });
+
+export function useCreateReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ bookingId, ...input }: CreateReviewInput & { bookingId: string }) =>
+      api.reviews.create(bookingId, input),
+    onSuccess: async (_, { bookingId }) => {
+      // a poll already in flight would bring the rated visit back
+      await qc.cancelQueries({ queryKey: qk.pendingReviews() });
+      qc.setQueryData<PendingReview[]>(qk.pendingReviews(), (old) => old?.filter((p) => p.bookingId !== bookingId));
+      void qc.invalidateQueries({ queryKey: ['shops'] }); // ratings
+    },
+  });
+}
 
 export const usePolicy = () => useQuery({ queryKey: qk.policy, queryFn: api.policy.get, staleTime: Infinity });
 
