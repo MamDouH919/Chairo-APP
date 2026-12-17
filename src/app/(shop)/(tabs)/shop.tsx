@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { CalendarClock, Camera, Image as ImageIcon, Scissors, Star, Store, UserRound } from 'lucide-react-native';
+import { CalendarClock, Camera, Gift, Image as ImageIcon, Scissors, Star, Store, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { PhotoSheet } from '@/components/photo-sheet';
 import { ShopHeader } from '@/components/shop-header';
 import { Card, ListRow, Reveal, Screen, Stack, Text } from '@/components/ui';
 import { useManagedBarbers, useManagedServices } from '@/hooks/manage';
+import { useShopGrowth } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
 import { api } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
@@ -19,6 +20,7 @@ export default function ShopHub() {
   const services = useManagedServices(shopId);
   const barbers = useManagedBarbers(shopId, isOwner || !!m?.barberId);
   const [sheet, setSheet] = useState<'cover' | 'me' | null>(null);
+  const growth = useShopGrowth(isOwner ? shopId : '');
   const myChair = barbers.data?.find((b) => b.id === m?.barberId);
 
   if (!m)
@@ -62,6 +64,14 @@ export default function ShopHub() {
                 subtitle={ar.photo.shopCoverHint}
                 value={m.coverUrl ? undefined : ar.photo.optional}
                 onPress={() => setSheet('cover')}
+              />
+            )}
+            {isOwner && (
+              <ListRow
+                icon={Gift}
+                title={ar.shopGrowth.entry}
+                subtitle={growth.data ? ar.shopGrowth.entryHint(growth.data.fees.balanceEgp) : undefined}
+                onPress={() => router.push('/growth')}
               />
             )}
             {isOwner && (

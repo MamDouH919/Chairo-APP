@@ -19,6 +19,7 @@ export default function PhoneScreen() {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [touched, setTouched] = useState(false);
   const local = normalizeEgyptPhone(value);
   const badName = !reset && name.trim().length < 2;
@@ -28,7 +29,8 @@ export default function PhoneScreen() {
   const send = useMutation({
     mutationFn: (phone: string) => api.auth.requestOtp(phone, reset ? undefined : 'SIGNUP'),
     onSuccess: (r, phone) => {
-      setPendingPassword(phone, password, reset ? undefined : name.trim());
+      const code = inviteCode.replace(/[\s-]+/g, '').toUpperCase();
+      setPendingPassword(phone, password, reset ? undefined : name.trim(), reset || !code ? undefined : code);
       router.push({
         pathname: '/verify',
         params: { phone, resendIn: String(r.resendInSeconds), devCode: r.devCode ?? '' },
@@ -119,6 +121,19 @@ export default function PhoneScreen() {
           returnKeyType="done"
           error={touched && mismatch ? ar.auth.passwordMismatch : null}
         />
+        {!reset && (
+          <TextField
+            label={ar.auth.inviteCodeLabel}
+            helper={ar.auth.inviteCodeHelper}
+            value={inviteCode}
+            onChangeText={setInviteCode}
+            placeholder={ar.auth.inviteCodePlaceholder}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            ltr
+            maxLength={20}
+          />
+        )}
       </Stack>
     </Screen>
   );

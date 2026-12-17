@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ShieldCheck } from 'lucide-react-native';
+import { Gift, ShieldCheck } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 
 import { BarberStep, DayStrip, ServiceStep, SlotGrid, Stepper, SummaryLine } from '@/components/booking-steps';
@@ -22,7 +22,7 @@ import {
   TextField,
   toast,
 } from '@/components/ui';
-import { useAvailability, useInvalidateBookings, useMyRecord, useShop } from '@/hooks/queries';
+import { useAvailability, useBookingFee, useInvalidateBookings, useMyRecord, useShop } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
 import { api, type Slot } from '@/lib/api';
 import { localDate } from '@/lib/dates';
@@ -56,6 +56,9 @@ export default function BookFlow() {
   const [note, setNote] = useState('');
 
   const availability = useAvailability(params.slug, { serviceIds, barberId: barberId ?? 'any', date });
+  // the Rizerv app fee is shown before "confirm" (fee-free while the customer's offer lasts)
+  const feeQ = useBookingFee(shop?.id, !!shop && step === 3);
+  const fee = feeQ.data;
   const invalidate = useInvalidateBookings();
 
   // One key per (selection) so a network retry of the same tap never books twice.
@@ -130,6 +133,7 @@ export default function BookFlow() {
   const sum = (k: 'priceEgp' | 'durationMin') => lines.reduce((n, l) => n + l[k], 0);
   const price = barber ? sum('priceEgp') : (availability.data?.priceEgp ?? sum('priceEgp'));
   const duration = sum('durationMin');
+  const total = price + (fee?.feeEgp ?? 0);
 
   const canNext = [serviceIds.length > 0, !!barberId, !!slot, true][step];
   const footer =
@@ -158,8 +162,9 @@ export default function BookFlow() {
       </Row>
     ) : (
       <Button
-        label={`${ar.book.confirm} · ${formatPrice(price)}`}
+        label={`${ar.book.confirm} · ${formatPrice(total)}`}
         loading={create.isPending}
+        disabled={!fee && feeQ.isPending}
         onPress={() => create.mutate()}
       />
     );
@@ -229,11 +234,35 @@ export default function BookFlow() {
               <SummaryLine label={ar.bookings.duration} value={formatDuration(duration)} />
               <SummaryLine label={ar.bookings.where} value={shop.name} />
               <Divider />
-              <SummaryLine label={ar.book.total} value={formatPrice(price)} strong />
+              {fee && (lines.length > 1 || fee.feeEgp > 0 || fee.waived) && (
+                <SummaryLine label={ar.book.services} value={formatPrice(price)} />
+              )}
+              {fee && (fee.feeEgp > 0 || fee.waived) && (
+                <SummaryLine
+                  label={ar.book.appFee}
+                  value={fee.waived ? ar.book.appFeeFree : formatPrice(fee.feeEgp)}
+                />
+              )}
+              <SummaryLine label={ar.book.total} value={formatPrice(total)} strong />
               <Text variant="caption" tone="textSubtle">
                 {ar.book.payAtShop}
               </Text>
             </Card>
+
+            {fee?.waived ? (
+              <Card tone="muted">
+                <Row className="gap-3 items-start">
+                  <Icon icon={Gift} tone="primary" />
+                  <Text variant="caption" tone="textMuted" className="flex-1">
+                    {ar.book.appFeeFreeHint(fee.freeRemainingAfter)}
+                  </Text>
+                </Row>
+              </Card>
+            ) : fee && fee.feeEgp > 0 ? (
+              <Text variant="caption" tone={fee.shopPaused ? 'danger' : 'textSubtle'}>
+                {fee.shopPaused ? ar.book.shopPaused : ar.book.appFeeHint(fee.feeEgp)}
+              </Text>
+            ) : null}
 
             <TextField
               label={ar.book.note}

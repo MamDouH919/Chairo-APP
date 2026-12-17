@@ -7,6 +7,11 @@ import type {
   BarberLeaveResult,
   Booking,
   BookingDetail,
+  BookingFee,
+  MyRewards,
+  Payout,
+  ReferralItem,
+  ShopGrowth,
   Governorate,
   LeaveOptions,
   CityRef,
@@ -49,7 +54,15 @@ export interface ChairoApi {
   auth: {
     requestOtp(phone: string, purpose?: 'SIGNUP'): Promise<OtpRequestResult>;
     /** `password` is saved once the code is right (sign-up or reset); `name` only fills an empty one. */
-    verifyOtp(input: { phone: string; code: string; deviceId?: string; password?: string; name?: string }): Promise<VerifyResult>;
+    verifyOtp(input: {
+      phone: string;
+      code: string;
+      deviceId?: string;
+      password?: string;
+      name?: string;
+      /** an invite code typed at sign-up */
+      referralCode?: string;
+    }): Promise<VerifyResult>;
     login(input: { phone: string; password: string; deviceId?: string }): Promise<VerifyResult>;
     logout(): Promise<void>;
     logoutAll(): Promise<void>;
@@ -160,6 +173,22 @@ export interface ChairoApi {
   };
   policy: {
     get(): Promise<PolicyText>;
+  };
+  /** App fee, fee-free bookings, invite codes and rewards (the customer's side). */
+  growth: {
+    bookingFee(shopId?: string): Promise<BookingFee>;
+    rewards(): Promise<MyRewards>;
+    referrals(): Promise<ReferralItem[]>;
+    applyCode(code: string, deviceId?: string): Promise<MyRewards>;
+    payouts(): Promise<Payout[]>;
+    /** withdraws the whole balance to a wallet / InstaPay number */
+    requestPayout(destination: string): Promise<Payout>;
+  };
+  /** Owner: the shop's app fees owed to Rizerv, its invite code and rewards. */
+  shopGrowth: {
+    overview(shopId: string): Promise<ShopGrowth>;
+    referrals(shopId: string): Promise<ReferralItem[]>;
+    requestPayout(shopId: string, destination: string): Promise<Payout>;
   };
   config: {
     get(): Promise<AppConfig>;
@@ -333,6 +362,20 @@ export const liveApi: ChairoApi = {
   },
   policy: {
     get: () => request('/public/policy', { auth: false }),
+  },
+  growth: {
+    bookingFee: (shopId) => request('/me/booking-fee', { query: { shopId } }),
+    rewards: () => request('/me/rewards'),
+    referrals: () => request('/me/referrals'),
+    applyCode: (code, deviceId) => request('/me/referral/apply', { method: 'POST', body: { code, deviceId } }),
+    payouts: () => request('/me/payouts'),
+    requestPayout: (destination) => request('/me/payouts', { method: 'POST', body: { destination } }),
+  },
+  shopGrowth: {
+    overview: (shopId) => request(`/shops/${shopId}/growth`),
+    referrals: (shopId) => request(`/shops/${shopId}/growth/referrals`),
+    requestPayout: (shopId, destination) =>
+      request(`/shops/${shopId}/growth/payouts`, { method: 'POST', body: { destination } }),
   },
   config: {
     get: () => request('/public/app-config', { auth: false }),

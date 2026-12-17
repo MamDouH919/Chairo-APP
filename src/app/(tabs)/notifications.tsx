@@ -45,6 +45,9 @@ export default function Notifications() {
     const bookingId = typeof n.data?.bookingId === 'string' ? n.data.bookingId : null;
     const toReview = n.type === 'REVIEW_PROMPT' && pendingReviews?.find((p) => p.bookingId === bookingId);
     if (toReview) useReviewPrompt.getState().open(toReview);
+    // a shop's reward / withdrawal (data.shopId) lives on the owner screen in shop mode
+    else if ((n.type === 'REFERRAL_REWARD_EARNED' || n.type === 'PAYOUT_DECIDED') && !n.data?.shopId)
+      router.push('/account/rewards');
     else if (bookingId) router.push({ pathname: '/booking/[id]', params: { id: bookingId } });
   };
 

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, ChevronDown, MapPin, Search, Store } from 'lucide-react-native';
+import { Bell, ChevronDown, Gift, MapPin, Search, Store } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { NextBookingHero } from '@/components/booking-card';
 import { RestrictionNotice } from '@/components/restriction-notice';
 import { ShopCard, ShopCardSkeleton } from '@/components/shop-card';
 import {
+  Card,
   EmptyState,
   ErrorState,
   Icon,
@@ -27,7 +28,7 @@ import {
   Stack,
   Text,
 } from '@/components/ui';
-import { useMyBookings, useShopFeed, useUnreadCount } from '@/hooks/queries';
+import { useBookingFee, useMyBookings, useShopFeed, useUnreadCount } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
 import { useAuth } from '@/stores/auth';
 import { useHasShops } from '@/stores/mode';
@@ -41,6 +42,7 @@ export default function Home() {
   const user = useAuth((s) => s.user);
   const upcoming = useMyBookings('upcoming');
   const unread = useUnreadCount().data ?? 0;
+  const fee = useBookingFee().data;
   const hasShops = useHasShops();
   const [q, setQ] = useState('');
 
@@ -138,6 +140,24 @@ export default function Home() {
               <Reveal style={{ gap: 12 }}>
                 <NextBookingHero booking={next} />
                 <BookingActionCard booking={next} />
+              </Reveal>
+            )}
+
+            {!next && !q && fee && fee.standardFeeEgp > 0 && fee.freeRemaining > 0 && (
+              <Reveal>
+                <Pressable accessibilityRole="button" onPress={() => router.push('/account/rewards')}>
+                  <Card tone="muted">
+                    <Row className="gap-3 items-start">
+                      <Icon icon={Gift} tone="primary" />
+                      <Box className="flex-1 gap-0.5">
+                        <Text variant="bodyStrong">{ar.home.offerTitle(fee.freeRemaining)}</Text>
+                        <Text variant="caption" tone="textMuted">
+                          {ar.home.offerBody}
+                        </Text>
+                      </Box>
+                    </Row>
+                  </Card>
+                </Pressable>
               </Reveal>
             )}
 

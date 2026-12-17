@@ -2,12 +2,17 @@ import { useMutation } from '@tanstack/react-query';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Badge, Button, OtpInput, Screen, ScreenHeader, Stack, Text } from '@/components/ui';
+import { Badge, Button, OtpInput, Screen, ScreenHeader, Stack, Text, toast } from '@/components/ui';
 import { ar } from '@/i18n/ar';
 import { api } from '@/lib/api';
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, errorMessages } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
-import { clearPendingPassword, getPendingName, getPendingPassword } from '@/lib/pending-password';
+import {
+  clearPendingPassword,
+  getPendingName,
+  getPendingPassword,
+  getPendingReferralCode,
+} from '@/lib/pending-password';
 import { getDeviceId, useAuth } from '@/stores/auth';
 import { Pressable } from '@/components/gluestack/pressable';
 import { Box } from '@/components/gluestack/box';
@@ -34,11 +39,16 @@ export default function VerifyScreen() {
         deviceId: await getDeviceId(),
         password: getPendingPassword(phone) ?? undefined,
         name: getPendingName(phone),
+        referralCode: getPendingReferralCode(phone),
       }),
     // the root layout's Stack.Protected swaps the route tree once status changes
     onSuccess: async (r) => {
       await useAuth.getState().signIn(r);
       clearPendingPassword();
+      // the account is made either way; say so when the invite code didn't count
+      if (r.referral && !r.referral.applied) {
+        toast(ar.auth.inviteNotApplied(errorMessages[r.referral.error] ?? errorMessages.REFERRAL_CODE_INVALID), 'error');
+      }
     },
     onError: () => setCode(''),
   });

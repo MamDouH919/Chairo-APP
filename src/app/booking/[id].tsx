@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarClock, CircleAlert, MapPin, Scissors, UserRound } from 'lucide-react-native';
+import { CalendarClock, CircleAlert, Gift, MapPin, Scissors, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { Box } from '@/components/gluestack/box';
@@ -129,8 +129,13 @@ export default function BookingDetails() {
                   {serviceLabel(b)} {ar.book.with} {b.barber.displayName}
                 </Text>
                 <Text variant="caption" tone="onInkMuted">
-                  {formatDuration(b.durationMin)} · {formatPrice(b.priceEgp)}
+                  {formatDuration(b.durationMin)} · {formatPrice(b.totalEgp ?? b.priceEgp)}
                 </Text>
+                {b.feeWaived || (b.platformFeeEgp ?? 0) > 0 ? (
+                  <Text variant="caption" tone="onInkMuted">
+                    {ar.book.appFee}: {b.feeWaived ? ar.book.appFeeFree : formatPrice(b.platformFeeEgp ?? 0)}
+                  </Text>
+                ) : null}
               </Box>
             </Row>
           </Card>
@@ -179,6 +184,26 @@ export default function BookingDetails() {
         {b.timeline.length > 0 && <Timeline booking={b} />}
 
         {toReview && <Button label={ar.review.cta} onPress={() => useReviewPrompt.getState().open(toReview)} />}
+        {b.status === 'DONE' && (
+          <Card tone="muted">
+            <Row className="gap-3 items-start">
+              <Icon icon={Gift} tone="primary" />
+              <Box className="flex-1 gap-2">
+                <Text variant="bodyStrong">{ar.home.inviteTitle}</Text>
+                <Text variant="caption" tone="textMuted">
+                  {ar.rewards.afterVisit}
+                </Text>
+                <Button
+                  label={ar.rewards.share}
+                  variant="secondary"
+                  size="md"
+                  fullWidth={false}
+                  onPress={() => router.push('/account/rewards')}
+                />
+              </Box>
+            </Row>
+          </Card>
+        )}
         {canDispute(b) && !alreadyDisputed && (
           <Button label={ar.bookings.dispute} variant="secondary" onPress={() => setSheet('dispute')} />
         )}

@@ -127,6 +127,7 @@ export default function RootLayout() {
                     <Stack.Screen name="check-in/[id]" options={stackTransitions.form} />
                     <Stack.Screen name="account/strikes" />
                     <Stack.Screen name="account/sessions" />
+                    <Stack.Screen name="account/rewards" />
                     <Stack.Screen name="policy" options={stackTransitions.modal} />
                   </Stack.Protected>
                 </Stack>

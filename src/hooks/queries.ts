@@ -27,6 +27,12 @@ export const qk = {
   pendingReviews: () => [...mine(), 'pending-reviews'] as const,
   record: () => [...mine(), 'record'] as const,
   sessions: () => [...mine(), 'sessions'] as const,
+  allGrowth: () => [...mine(), 'growth'] as const,
+  bookingFee: (shopId?: string) => [...qk.allGrowth(), 'fee', shopId ?? ''] as const,
+  rewards: () => [...qk.allGrowth(), 'rewards'] as const,
+  referrals: () => [...qk.allGrowth(), 'referrals'] as const,
+  payouts: () => [...qk.allGrowth(), 'payouts'] as const,
+  shopGrowth: (shopId: string) => [...qk.allGrowth(), 'shop', shopId] as const,
 };
 
 const nextPage = <T>({ meta }: Paged<T>) => (meta.page < meta.totalPages ? meta.page + 1 : undefined);
@@ -149,6 +155,16 @@ export const useAppConfig = () =>
 
 export const useMyRecord = () => useQuery({ queryKey: qk.record(), queryFn: api.me.record });
 
+/** The app fee of the next booking (fee-free while the customer's offer lasts). */
+export const useBookingFee = (shopId?: string, enabled = true) =>
+  useQuery({ queryKey: qk.bookingFee(shopId), queryFn: () => api.growth.bookingFee(shopId), enabled, staleTime: 30_000 });
+
+export const useMyRewards = () => useQuery({ queryKey: qk.rewards(), queryFn: api.growth.rewards });
+export const useMyReferrals = () => useQuery({ queryKey: qk.referrals(), queryFn: api.growth.referrals });
+export const useMyPayouts = () => useQuery({ queryKey: qk.payouts(), queryFn: api.growth.payouts });
+export const useShopGrowth = (shopId: string) =>
+  useQuery({ queryKey: qk.shopGrowth(shopId), queryFn: () => api.shopGrowth.overview(shopId), enabled: !!shopId });
+
 export const useSessions = () => useQuery({ queryKey: qk.sessions(), queryFn: api.auth.sessions });
 
 /** After any booking change: refresh lists, the detail and the slot grids. */
@@ -162,6 +178,7 @@ export function useInvalidateBookings() {
       qc.invalidateQueries({ queryKey: ['shops'] }), // shop page / cards show "next free"
       qc.invalidateQueries({ queryKey: qk.notifications() }),
       qc.invalidateQueries({ queryKey: qk.record() }),
+      qc.invalidateQueries({ queryKey: qk.allGrowth() }), // a booking uses / frees a fee-free one
     ]);
 }
 

@@ -52,6 +52,8 @@ export interface OtpRequestResult {
 export interface VerifyResult extends Tokens {
   isNewUser: boolean;
   user: User;
+  /** sign-up with an invite code: whether it counted (a bad code never blocks the sign-up) */
+  referral?: { applied: true; kind: ReferralKind; freeBookings: number } | { applied: false; error: string } | null;
 }
 
 // ── public shop page ───────────────────────────────────────────────────────
@@ -175,6 +177,12 @@ export interface Booking {
   endsAt: string;
   durationMin: number;
   priceEgp: number;
+  /** the Rizerv app fee paid at the shop on top of the services (0 = none, or a fee-free booking) */
+  platformFeeEgp?: number;
+  /** this booking used one of the customer's fee-free bookings */
+  feeWaived?: boolean;
+  /** services + app fee */
+  totalEgp?: number | null;
   delayMin: number | null;
   note: string | null;
   confirmedAt: string | null;
@@ -499,4 +507,101 @@ export interface UploadStatus {
   mediaId: string;
   status: 'PENDING' | 'READY' | 'REJECTED';
   reason?: string;
+}
+
+// ── growth: app fee, invite codes, rewards ─────────────────────────────────
+
+export type ReferralKind = 'FRIEND' | 'INFLUENCER' | 'SHOP';
+export type AcquisitionSource = 'DIRECT' | ReferralKind;
+export type PayoutStatus = 'REQUESTED' | 'PAID' | 'REJECTED';
+
+/** GET /me/booking-fee: what the next booking costs in app fee */
+export interface BookingFee {
+  feeEgp: number;
+  waived: boolean;
+  freeRemaining: number;
+  freeRemainingAfter: number;
+  /** the shop stopped taking paid bookings until it settles its fees */
+  shopPaused: boolean;
+  standardFeeEgp: number;
+}
+
+export interface ReferralStats {
+  signups: number;
+  pending: number;
+  qualified: number;
+  pendingRewardEgp: number;
+  paidBookings: number;
+}
+
+export interface RewardWallet {
+  balanceEgp: number;
+  earnedEgp: number;
+  paidOutEgp: number;
+  requestedEgp: number;
+  minPayoutEgp: number;
+  canWithdraw: boolean;
+}
+
+export interface MyRewards {
+  code: string;
+  codeKind: ReferralKind;
+  shareText: string;
+  offer: { feeEgp: number; freeBookings: number; freeRemaining: number; nextBookingFeeEgp: number };
+  acquisitionSource: AcquisitionSource;
+  referredBy: { kind: ReferralKind; status: string; createdAt: string } | null;
+  canApplyCode: boolean;
+  referrals: ReferralStats;
+  rewards: RewardWallet;
+  rules: { rewardEgp: number; freeBookingsReferred: number; paidBookingsRequired: number };
+}
+
+export interface ReferralItem {
+  id: string;
+  name: string;
+  status: 'PENDING' | 'QUALIFIED' | 'VOID';
+  requiredPaidBookings: number;
+  rewardEgp: number;
+  freeDone: number;
+  paidDone: number;
+  createdAt: string;
+  qualifiedAt: string | null;
+}
+
+export interface Payout {
+  id: string;
+  amountEgp: number;
+  status: PayoutStatus;
+  destination: string;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface ShopFeeEntry {
+  id: string;
+  kind: 'FEE' | 'SETTLEMENT' | 'ADJUSTMENT';
+  amountEgp: number;
+  bookingCode: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+/** GET /shops/:shopId/growth (owner) */
+export interface ShopGrowth {
+  fees: {
+    feePerBookingEgp: number;
+    balanceEgp: number;
+    limitEgp: number;
+    paused: boolean;
+    feesEgp: number;
+    settledEgp: number;
+    paidBookings: number;
+    recent: ShopFeeEntry[];
+  };
+  paymentInstructions: { ar: string; en: string };
+  code: string;
+  shareText: string;
+  referrals: ReferralStats;
+  rewards: RewardWallet;
+  rules: { rewardEgp: number; paidBookingsRequired: number; freeBookingsReferred: number };
 }

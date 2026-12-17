@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import {
   CircleHelp,
+  Gift,
   Languages,
   LogOut,
   Mail,
@@ -24,7 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { switchToShopMode } from '@/components/mode-menu';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { Avatar, Button, Card, ListRow, Reveal, Screen, Sheet, Stack, Text, TextField, toast } from '@/components/ui';
-import { useAppConfig } from '@/hooks/queries';
+import { useAppConfig, useBookingFee } from '@/hooks/queries';
 import { ar } from '@/i18n/ar';
 import { api, type AppConfig } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -42,6 +43,7 @@ export default function Account() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const support = useAppConfig().data?.support;
+  const fee = useBookingFee().data;
   const hasShops = useHasShops();
   const hasSupport = !!(support?.phone || support?.whatsapp || support?.email);
 
@@ -80,6 +82,18 @@ export default function Account() {
               title={hasShops ? ar.staff.shopMode : ar.staff.imBarber}
               subtitle={hasShops ? ar.staff.shopModeHint : undefined}
               onPress={() => void switchToShopMode()}
+              last
+            />
+          </Card>
+        </Reveal>
+
+        <Reveal index={2}>
+          <Card padded={false} className="overflow-hidden">
+            <ListRow
+              icon={Gift}
+              title={ar.account.rewards}
+              subtitle={ar.account.rewardsHint(fee?.freeRemaining ?? 0)}
+              onPress={() => router.push('/account/rewards')}
               last
             />
           </Card>
