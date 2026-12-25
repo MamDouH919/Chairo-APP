@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import {
-  BellRing,
-  CalendarClock,
+  CalendarCheck,
   Check,
+  Clock,
   Scissors,
   UserRound,
-  UserRoundCheck,
   type LucideIcon,
 } from 'lucide-react-native';
 import { Platform, useWindowDimensions } from 'react-native';
@@ -22,7 +21,8 @@ import { entering, staggerDelay } from '@/theme';
 
 const AView = withUniwind(Animated.View);
 
-const FEATURE_ICONS = [UserRoundCheck, CalendarClock, BellRing];
+// The identity guide's three promises: easy booking, save time, look confident.
+const FEATURE_ICONS = [CalendarCheck, Clock, Scissors];
 
 function start(intent: 'customer' | 'barber') {
   useMode.getState().setIntent(intent);

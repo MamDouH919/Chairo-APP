@@ -124,7 +124,7 @@ function TabItem({
     transform: [{ scale: interpolate(active.value, [0, 1], [0.86, 1]) }],
   }));
   const labelStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(active.value, [0, 1], [colors.textMuted, colors.primary]),
+    color: interpolateColor(active.value, [0, 1], [colors.textMuted, colors.primaryStrong]),
   }));
   // The glyph grows a touch as its tab takes focus, and the whole item gives under the finger.
   const pressed = useSharedValue(0);
@@ -148,7 +148,7 @@ function TabItem({
       style={styles.tab}>
       <Animated.View pointerEvents="none" style={[styles.lens, { backgroundColor: colors.lens }, lensStyle]} />
       <Animated.View style={[styles.iconSlot, iconStyle]}>
-        {renderIcon(focused ? colors.primary : colors.textMuted)}
+        {renderIcon(focused ? colors.primaryStrong : colors.textMuted)}
         {badge !== undefined && (
           <View
             style={[

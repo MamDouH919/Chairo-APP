@@ -31,7 +31,7 @@ export default function Index() {
 function Preparing() {
   return (
     <Box className="flex-1 items-center justify-center gap-3 bg-background">
-      <Spinner size="large" className="accent-primary" />
+      <Spinner size="large" className="accent-primary-strong" />
       <Text tone="textMuted">{ar.staff.loading}</Text>
     </Box>
   );

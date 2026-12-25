@@ -77,7 +77,7 @@ function OptionRow({
       onPress={onPress}
       className={`min-h-17 flex-row items-center gap-3 rounded-xl p-4 ${
         selected
-          ? 'border-2 border-primary bg-secondary'
+          ? 'border-2 border-primary-strong bg-secondary'
           : 'border border-foreground/10 bg-card data-[active=true]:bg-glass-pressed'
       } ${disabled ? 'opacity-50' : ''}`}>
       {leading}

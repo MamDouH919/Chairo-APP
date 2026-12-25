@@ -1,22 +1,33 @@
-import { Scissors } from 'lucide-react-native';
+import { Image } from 'expo-image';
 
 import { Box } from '@/components/gluestack/box';
 import { ar } from '@/i18n/ar';
+import { useTheme } from '@/theme';
 
-import { Icon, Row, Text } from './ui';
+// Keyed from assets/brand/source/logo.png: navy ink for light surfaces, white ink for dark ones.
+const MARK = { dark: require('../../assets/brand/mark.png'), light: require('../../assets/brand/mark-light.png') };
+const WORDMARK = {
+  dark: require('../../assets/brand/wordmark.png'),
+  light: require('../../assets/brand/wordmark-light.png'),
+};
+const MARK_RATIO = 384 / 368;
+const WORDMARK_RATIO = 1211 / 307;
 
+/** The Rizerv logo: R mark + wordmark. `size` is the mark's height. */
 export function BrandMark({ size = 44, onInk }: { size?: number; onInk?: boolean }) {
+  const { scheme } = useTheme();
+  const ink = onInk || scheme === 'dark' ? 'light' : 'dark';
+  const wordHeight = size * 0.62;
   return (
-    <Row className="self-start">
-      {/* dynamic size: the mark scales with its caller */}
-      <Box
-        className="-rotate-8 items-center justify-center rounded-md bg-primary"
-        style={{ width: size, height: size }}>
-        <Icon icon={Scissors} size={size * 0.5} tone="onPrimary" />
-      </Box>
-      <Text variant="title" tone={onInk ? 'onInk' : 'text'} className="tracking-wide">
-        {ar.appName}
-      </Text>
-    </Row>
+    // The logo is Latin: row-reverse undoes the forced RTL so the R sits left of the wordmark.
+    <Box className="flex-row-reverse items-center gap-2.5 self-start" accessible accessibilityRole="image" accessibilityLabel={ar.appName}>
+      <Image source={MARK[ink]} accessible={false} contentFit="contain" style={{ width: size * MARK_RATIO, height: size }} />
+      <Image
+        source={WORDMARK[ink]}
+        accessible={false}
+        contentFit="contain"
+        style={{ width: wordHeight * WORDMARK_RATIO, height: wordHeight }}
+      />
+    </Box>
   );
 }

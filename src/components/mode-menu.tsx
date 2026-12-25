@@ -150,7 +150,7 @@ export function ShopOption({ m, selected, onPress }: { m: StaffMembership; selec
       accessibilityLabel={`${m.shopName}، ${roleLine(m)}`}
       onPress={onPress}
       className={`min-h-18 flex-row items-center gap-3 rounded-lg bg-card p-3 data-[active=true]:bg-muted ${
-        selected ? 'border-2 border-primary' : 'border border-border'
+        selected ? 'border-2 border-primary-strong' : 'border border-border'
       }`}>
       <Avatar name={m.shopName} url={m.coverThumbUrl ?? m.coverUrl} size={48} />
       <Box className="flex-1 gap-0.5">

@@ -23,7 +23,7 @@ export const errorMessages: Record<string, string> = {
   USER_NOT_FOUND: 'الحساب ده مش موجود.',
   USER_ANONYMIZED: 'الحساب ده اتمسح.',
   ACCOUNT_DELETE_BLOCKED_OWNER: 'إنت آخر مالك للمحل. انقل الملكية أو اقفل المحل الأول.',
-  ACCOUNT_DELETE_BLOCKED_STAFF: 'حسابات فريق Chairo مينفعش تتمسح من هنا.',
+  ACCOUNT_DELETE_BLOCKED_STAFF: 'حسابات فريق Rizerv مينفعش تتمسح من هنا.',
 
   ACCOUNT_EXISTS: 'الرقم ده ليه حساب بالفعل. سجّل دخولك بالباسورد.',
   INVALID_CREDENTIALS: 'الرقم أو الباسورد غلط.',

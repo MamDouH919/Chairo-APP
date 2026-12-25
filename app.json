@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Chairo",
+    "name": "Rizerv",
     "slug": "chairo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,19 +8,18 @@
     "scheme": "chairo",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "supportsTablet": true,
-      "bundleIdentifier": "app.chairo"
+      "bundleIdentifier": "app.rizerv"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0F172A",
+        "backgroundColor": "#011544",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": true,
-      "package": "app.chairo"
+      "package": "app.rizerv"
     },
     "web": {
       "output": "single",
@@ -31,9 +30,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F172A",
+          "backgroundColor": "#011544",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#011544",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [
@@ -47,20 +50,20 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Chairo بيستخدم الكاميرا عشان تمسح كود الحضور في المحل",
+          "cameraPermission": "Rizerv بيستخدم الكاميرا عشان تمسح كود الحضور في المحل",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Chairo بيستخدم موقعك عشان يعرض محلات مدينتك الأول، ويحفظ مكان محلك لو إنت صاحب محل"
+          "locationWhenInUsePermission": "Rizerv بيستخدم موقعك عشان يعرض محلات مدينتك الأول، ويحفظ مكان محلك لو إنت صاحب محل"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Chairo بيستخدم صورك عشان تختار صورة حسابك أو صورة المحل",
+          "photosPermission": "Rizerv بيستخدم صورك عشان تختار صورة حسابك أو صورة المحل",
           "cameraPermission": false
         }
       ],
@@ -70,6 +73,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5ccce43a-79be-48c9-9e43-e46391d26cd8"
+      }
+    },
+    "owner": "madox919s-team"
   }
 }

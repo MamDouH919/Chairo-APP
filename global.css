@@ -1,29 +1,33 @@
 @import "tailwindcss";
 @import 'uniwind';
 
-/* ─── Liquid Glass tokens ────────────────────────────────────────
+/* ─── Rizerv · Liquid Glass tokens ────────────────────────────────────────
    Single source of truth for colors (replaces src/theme/tokens.ts palettes).
    Values are space-separated RGB so alpha utilities work (bg-primary/50).
    Switched at runtime via Uniwind.setTheme('light' | 'dark' | 'system').     */
 @layer theme {
   :root {
     @variant light {
-      --background: 244 245 247;
-      --foreground: 11 18 32;
+      /* Rizerv brand (Visual Identity v1.0): rich navy #0B1F4D + mint #22D3A6 + white */
+      --background: 244 246 250;
+      --foreground: 11 31 77;
       --card: 255 255 255;
-      --card-foreground: 11 18 32;
+      --card-foreground: 11 31 77;
       --popover: 255 255 255;
-      --popover-foreground: 11 18 32;
-      --muted: 236 238 242;
-      --muted-foreground: 75 85 101;
-      --subtle-foreground: 98 107 120;
+      --popover-foreground: 11 31 77;
+      --muted: 235 239 245;
+      --muted-foreground: 74 88 114;
+      --subtle-foreground: 95 107 132;
 
-      --primary: 15 118 110;
-      --primary-foreground: 255 255 255;
-      --primary-pressed: 17 94 89;
-      --primary-bright: 20 184 166;
-      --secondary: 227 243 241;
-      --secondary-foreground: 11 92 86;
+      /* primary = mint fill (navy text on it, 8.3:1). Mint on white is only 1.9:1, so anything
+         drawn in the brand color on a light surface (text, links, borders, focus) uses primary-strong. */
+      --primary: 34 211 166;
+      --primary-foreground: 11 31 77;
+      --primary-pressed: 32 193 157;
+      --primary-bright: 111 226 197;
+      --primary-strong: 14 121 95;
+      --secondary: 224 249 243;
+      --secondary-foreground: 13 106 83;
       --accent: 253 241 225;
       --accent-foreground: 180 83 9;
 
@@ -36,40 +40,42 @@
       --info: 29 78 216;
       --info-soft: 230 237 253;
 
-      --ink: 11 18 32;
-      --ink-foreground: 248 250 252;
-      --ink-muted: 203 213 225;
+      --ink: 11 31 77;
+      --ink-foreground: 255 255 255;
+      --ink-muted: 180 192 214;
 
-      --border: 226 232 240;
-      --border-strong: 203 213 225;
-      --input: 203 213 225;
-      --ring: 20 184 166;
-      --glass-pressed: 248 250 252;
-      --avatar-1: 15 118 110;
+      --border: 225 230 239;
+      --border-strong: 199 208 222;
+      --input: 199 208 222;
+      --ring: 14 121 95;
+      --glass-pressed: 246 248 251;
+      --avatar-1: 14 121 95;
       --avatar-2: 180 83 9;
       --avatar-3: 29 78 216;
       --avatar-4: 124 58 237;
       --avatar-5: 190 24 93;
-      --avatar-6: 3 105 161;
+      --avatar-6: 11 31 77;
     }
 
     @variant dark {
-      --background: 15 20 24;
-      --foreground: 241 245 249;
-      --card: 23 30 37;
-      --card-foreground: 241 245 249;
-      --popover: 23 30 37;
-      --popover-foreground: 241 245 249;
-      --muted: 26 34 44;
-      --muted-foreground: 203 213 225;
-      --subtle-foreground: 148 163 184;
+      /* navy-tinted darks so the brand carries into dark mode */
+      --background: 6 17 39;
+      --foreground: 238 242 248;
+      --card: 12 27 56;
+      --card-foreground: 238 242 248;
+      --popover: 12 27 56;
+      --popover-foreground: 238 242 248;
+      --muted: 17 35 68;
+      --muted-foreground: 180 192 214;
+      --subtle-foreground: 140 154 181;
 
-      --primary: 45 212 191;
-      --primary-foreground: 4 47 46;
-      --primary-pressed: 94 234 212;
-      --primary-bright: 94 234 212;
-      --secondary: 15 46 43;
-      --secondary-foreground: 123 234 219;
+      --primary: 34 211 166;
+      --primary-foreground: 11 31 77;
+      --primary-pressed: 111 226 197;
+      --primary-bright: 111 226 197;
+      --primary-strong: 34 211 166;
+      --secondary: 11 52 62;
+      --secondary-foreground: 100 224 193;
       --accent: 46 36 16;
       --accent-foreground: 251 191 36;
 
@@ -82,21 +88,22 @@
       --info: 147 180 253;
       --info-soft: 22 33 61;
 
-      --ink: 19 32 41;
-      --ink-foreground: 248 250 252;
-      --ink-muted: 203 213 225;
+      /* hero cards must still separate from the page in dark mode */
+      --ink: 16 38 84;
+      --ink-foreground: 255 255 255;
+      --ink-muted: 180 192 214;
 
-      --border: 36 48 58;
-      --input: 52 66 80;
-      --border-strong: 52 66 80;
-      --ring: 94 234 212;
-      --glass-pressed: 31 40 49;
-      --avatar-1: 15 118 110;
+      --border: 28 46 80;
+      --input: 44 64 102;
+      --border-strong: 44 64 102;
+      --ring: 34 211 166;
+      --glass-pressed: 19 38 74;
+      --avatar-1: 14 121 95;
       --avatar-2: 180 83 9;
       --avatar-3: 29 78 216;
       --avatar-4: 124 58 237;
       --avatar-5: 190 24 93;
-      --avatar-6: 3 105 161;
+      --avatar-6: 37 70 135;
     }
   }
 }
@@ -116,6 +123,7 @@
   --color-primary-foreground: rgb(var(--primary-foreground));
   --color-primary-pressed: rgb(var(--primary-pressed));
   --color-primary-bright: rgb(var(--primary-bright));
+  --color-primary-strong: rgb(var(--primary-strong));
   --color-secondary: rgb(var(--secondary));
   --color-secondary-foreground: rgb(var(--secondary-foreground));
   --color-accent: rgb(var(--accent));
@@ -156,15 +164,15 @@
   --radius-field: 16px;
 }
 
-/* IBM Plex Sans Arabic ships one file per weight, so weights are separate families
+/* Cairo (Arabic + Latin, per the Rizerv identity guide) ships one file per weight, so weights are separate families
    (loaded in src/app/_layout.tsx via useFonts). */
 @theme {
-  --font-body: IBMPlexSansArabic_400Regular;
-  --font-sans: IBMPlexSansArabic_400Regular;
-  --font-regular: IBMPlexSansArabic_400Regular;
-  --font-medium: IBMPlexSansArabic_500Medium;
-  --font-semibold: IBMPlexSansArabic_600SemiBold;
-  --font-bold: IBMPlexSansArabic_700Bold;
+  --font-body: Cairo_400Regular;
+  --font-sans: Cairo_400Regular;
+  --font-regular: Cairo_400Regular;
+  --font-medium: Cairo_500Medium;
+  --font-semibold: Cairo_600SemiBold;
+  --font-bold: Cairo_700Bold;
 }
 
 /* Type scale: Arabic glyphs need generous line-height, body never below 14. */

@@ -110,7 +110,7 @@ function NotificationItem({ n, onPress }: { n: AppNotification; onPress: () => v
       onPress={onPress}
       scaleTo={0.98}
       dim={0.9}>
-      <Card className={unread ? 'border-primary' : ''}>
+      <Card className={unread ? 'border-primary-strong' : ''}>
         <Row className="items-start gap-3">
           <Box className={`h-10 w-10 items-center justify-center rounded-md ${unread ? 'bg-secondary' : 'bg-muted'}`}>
             <Icon icon={BellRing} size="md" tone={unread ? 'primary' : 'textSubtle'} />

@@ -46,7 +46,7 @@ const buttonTextStyle = tva({
       secondary: 'text-secondary-foreground',
       outline: 'text-foreground',
       glass: 'text-foreground',
-      ghost: 'text-primary',
+      ghost: 'text-primary-strong',
       danger: 'text-destructive',
       ink: 'text-ink-foreground',
     },
@@ -62,13 +62,13 @@ const buttonSpinnerStyle = tva({
   base: '',
   parentVariants: {
     variant: {
-      primary: 'text-primary-foreground',
-      secondary: 'text-secondary-foreground',
-      outline: 'text-foreground',
-      glass: 'text-foreground',
-      ghost: 'text-primary',
-      danger: 'text-destructive',
-      ink: 'text-ink-foreground',
+      primary: 'accent-primary-foreground',
+      secondary: 'accent-secondary-foreground',
+      outline: 'accent-foreground',
+      glass: 'accent-foreground',
+      ghost: 'accent-primary-strong',
+      danger: 'accent-destructive',
+      ink: 'accent-ink-foreground',
     },
     size: {
       md: 'h-5 w-5',
@@ -86,7 +86,7 @@ const buttonIconStyle = tva({
       secondary: 'text-secondary-foreground',
       outline: 'text-foreground',
       glass: 'text-foreground',
-      ghost: 'text-primary',
+      ghost: 'text-primary-strong',
       danger: 'text-destructive',
       ink: 'text-ink-foreground',
     },
@@ -160,12 +160,13 @@ const ButtonSpinner = React.forwardRef<
   React.ElementRef<typeof UIButton.Spinner>,
   React.ComponentPropsWithoutRef<typeof UIButton.Spinner>
 >(({ className, ...props }, ref) => {
-  const { size: parentSize } = useStyleContext(SCOPE);
+  const { size: parentSize, variant: parentVariant } = useStyleContext(SCOPE);
   return (
     <UIButton.Spinner
       ref={ref}
       {...props}
-      className={buttonSpinnerStyle({ parentVariants: { size: parentSize }, class: className })}
+      // ActivityIndicator takes its color from `accent-*` under UniWind, not `text-*`
+      className={buttonSpinnerStyle({ parentVariants: { size: parentSize, variant: parentVariant }, class: className })}
     />
   );
 });

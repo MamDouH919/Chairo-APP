@@ -1,0 +1,29 @@
+{
+  "cli": {
+    "version": ">=28.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://rizerv.novaslash.com/api/v1",
+        "ANDROID_ARCHS": "arm64-v8a"
+      }
+    },
+    "production": {
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://rizerv.novaslash.com/api/v1"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

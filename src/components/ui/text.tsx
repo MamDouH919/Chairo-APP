@@ -36,7 +36,7 @@ export const TONE_TEXT: Record<TextTone, string> = {
   text: 'text-foreground',
   textMuted: 'text-muted-foreground',
   textSubtle: 'text-subtle-foreground',
-  primary: 'text-primary',
+  primary: 'text-primary-strong',
   primaryBright: 'text-primary-bright',
   onPrimary: 'text-primary-foreground',
   danger: 'text-destructive',

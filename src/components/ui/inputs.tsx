@@ -54,7 +54,7 @@ export const TextField = forwardRef<InputRef, FieldProps>(function TextField(
           accessibilityLabel={label}
           accessibilityLabelledBy={`${label}-label`}
           maxFontSizeMultiplier={1.4}
-          selectionColorClassName="accent-primary"
+          selectionColorClassName="accent-primary-strong"
           multiline={multiline}
           className={multiline ? 'h-auto py-3 text-top leading-6' : ''}
           style={[ltr ? { writingDirection: 'ltr' } : null, style]}
@@ -176,7 +176,7 @@ export function OtpInput({ value, onChange, length = 6, error, autoFocus, label 
           const border = error
             ? 'border-2 border-destructive'
             : active
-              ? 'border-2 border-primary'
+              ? 'border-2 border-primary-strong'
               : value[i]
                 ? 'border border-border-strong'
                 : 'border border-foreground/10';

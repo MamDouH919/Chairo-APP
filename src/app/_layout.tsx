@@ -1,10 +1,10 @@
 import {
-  IBMPlexSansArabic_400Regular,
-  IBMPlexSansArabic_500Medium,
-  IBMPlexSansArabic_600SemiBold,
-  IBMPlexSansArabic_700Bold,
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
   useFonts,
-} from '@expo-google-fonts/ibm-plex-sans-arabic';
+} from '@expo-google-fonts/cairo';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -58,10 +58,10 @@ export default function RootLayout() {
   const customerMode = useMode((s) => s.ready && s.mode === 'customer');
   const userId = useAuth((s) => s.user?.id);
   const [fontsLoaded] = useFonts({
-    IBMPlexSansArabic_400Regular,
-    IBMPlexSansArabic_500Medium,
-    IBMPlexSansArabic_600SemiBold,
-    IBMPlexSansArabic_700Bold,
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
   });
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export default function RootLayout() {
                     ...navTheme.colors,
                     background: colors.background,
                     card: colors.surface,
-                    primary: colors.primary,
+                    primary: colors.primaryStrong,
                     text: colors.text,
                     border: colors.border,
                   },

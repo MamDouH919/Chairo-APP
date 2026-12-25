@@ -135,8 +135,8 @@ export function Screen<T>({
       <RefreshControl
         refreshing={pulling}
         onRefresh={() => pull(onRefresh)}
-        tintColor={colors.primary}
-        colors={[colors.primary]}
+        tintColor={colors.primaryStrong}
+        colors={[colors.primaryStrong]}
       />
     ) : undefined,
   };

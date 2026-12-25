@@ -1,9 +1,9 @@
 {
   "name": "chairo-mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
-    "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
+    "@expo-google-fonts/cairo": "^0.4.2",
     "@expo/html-elements": "^0.12.5",
     "@expo/ui": "~58.0.29",
     "@gluestack-ui/core": "^5.0.15",
@@ -12,6 +12,7 @@
     "@react-native-community/netinfo": "12.0.1",
     "@tanstack/react-query": "^5.105.1",
     "expo": "~58.0.26",
+    "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.14",
     "expo-crypto": "~58.0.8",

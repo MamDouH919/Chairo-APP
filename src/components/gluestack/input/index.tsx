@@ -20,7 +20,7 @@ const UIInput = createInput({
 
 // Liquid Glass field: solid card fill, definite height (iOS TextInput otherwise reports a tall intrinsic size).
 const inputStyle = tva({
-  base: 'h-14 w-full flex-row items-stretch overflow-hidden rounded-field border-2 border-border bg-card data-[focus=true]:border-primary data-[invalid=true]:border-destructive data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50',
+  base: 'h-14 w-full flex-row items-stretch overflow-hidden rounded-field border-2 border-border bg-card data-[focus=true]:border-primary-strong data-[invalid=true]:border-destructive data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50',
 });
 
 const inputIconStyle = tva({
@@ -85,6 +85,11 @@ const InputField = React.forwardRef<React.ComponentRef<typeof UIInput.Input>, II
   return (
     <UIInput.Input
       ref={ref}
+      // UniWind colors placeholders through this prop; the `placeholder:` variant is ignored, which left
+      // placeholders as dark as typed text.
+      placeholderTextColorClassName="accent-subtle-foreground"
+      // the creator defaults aria-label to "Input Field", which beats accessibilityLabel on web
+      aria-label={props['aria-label'] ?? props.accessibilityLabel}
       {...props}
       className={inputFieldStyle({
         class: className,

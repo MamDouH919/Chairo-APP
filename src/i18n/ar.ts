@@ -1,7 +1,7 @@
 /** All user-facing copy. Egyptian Arabic, matching the API's policy text tone. */
 export const ar = {
-  appName: 'Chairo',
-  tagline: 'احجز حلاقك بالاسم والميعاد، وتعالى من غير انتظار',
+  appName: 'Rizerv',
+  tagline: 'احجز حلاقك في ميعادك. وفّر وقتك.',
 
   common: {
     continue: 'متابعة',
@@ -26,9 +26,9 @@ export const ar = {
   },
 
   welcome: {
-    title: 'مكانك محجوز.\nمن غير طابور.',
-    subtitle: 'اختار الحلاق والميعاد اللي يناسبك، وهنفكّرك قبلها. وصلت؟ اقعد على الكرسي على طول.',
-    features: ['حلاقك بالاسم', 'مواعيد فاضية لحظياً', 'تذكير قبل الميعاد'],
+    title: 'احجز حلاقك\nفي ميعادك.',
+    subtitle: 'وفّر وقتك. حلاقة من غير انتظار طويل: اختار الحلاق والميعاد، وهنفكّرك قبلها.',
+    features: ['حجز سهل', 'وفّر وقتك', 'اطلع واثق من شكلك'],
     cta: 'ابدأ برقم موبايلك',
     customerCta: 'أنا زبون',
     customerHint: 'احجز حلاقك',
@@ -450,7 +450,7 @@ export const ar = {
     yourNumber: 'رقمك',
     sendNumber: 'ابعت رقمي لصاحب المحل',
     shareMessage: (name: string, phone: string) =>
-      `أهلاً، أنا ${name}. ضيفني كحلاق في المحل على Chairo برقمي ده: ${phone}\nمن التطبيق: المحل ← الحلاقين ← ضيف حلاق.`,
+      `أهلاً، أنا ${name}. ضيفني كحلاق في المحل على Rizerv برقمي ده: ${phone}\nمن التطبيق: المحل ← الحلاقين ← ضيف حلاق.`,
     haveShop: 'عندي محل — سجّله',
     asCustomer: 'ادخل كزبون',
     checkAgain: 'اتأكد تاني',

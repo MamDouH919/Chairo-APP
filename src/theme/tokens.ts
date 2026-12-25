@@ -1,28 +1,34 @@
 /**
- * Design tokens — "Liquid Glass" (iOS 26 style) adapted for an Arabic-first barber booking app.
+ * Design tokens — Rizerv brand on "Liquid Glass" (iOS 26 style) adapted for an Arabic-first barber booking app.
  * Figma reference: https://www.figma.com/design/wa4Az0aK4vYunlv3nCxkf1 (page "Liquid Glass v1").
  * Contrast notes (WCAG): text on surface ≥ 4.5:1 in both themes; onPrimary on primary ≥ 4.5:1.
  * Components must read colors from `useTheme().colors`, never raw hex.
  */
 
+/** Rizerv brand, from the Visual Identity guide v1.0 (rich navy, mint, white). Mirrors the CSS vars in global.css. */
+export const brand = { navy: '#0B1F4D', mint: '#22D3A6', white: '#FFFFFF' };
+
 const light = {
-  background: '#F4F5F7', // one calm neutral; white surfaces sit on it
+  background: '#F4F6FA',
   surface: '#FFFFFF',
-  surfaceMuted: '#ECEEF2',
-  surfaceInk: '#0B1220', // dark hero cards in both themes
-  onInk: '#F8FAFC',
-  onInkMuted: '#CBD5E1',
+  surfaceMuted: '#EBEFF5',
+  surfaceInk: brand.navy, // dark hero cards in both themes
+  onInk: '#FFFFFF',
+  onInkMuted: '#B4C0D6',
 
-  text: '#0B1220',
-  textMuted: '#4B5565',
-  textSubtle: '#626B78',
+  text: brand.navy,
+  textMuted: '#4A5872',
+  textSubtle: '#5F6B84',
 
-  primary: '#0F766E',
-  primaryBright: '#14B8A6', // top of the primary gradient / glow
-  primaryPressed: '#115E59',
-  onPrimary: '#FFFFFF',
-  primarySoft: '#E3F3F1',
-  onPrimarySoft: '#0B5C56',
+  /** mint fill: buttons, selected pills. Never as text/border on light surfaces (1.9:1). */
+  primary: brand.mint,
+  primaryBright: '#6FE2C5', // glow on ink heroes
+  primaryPressed: '#20C19D',
+  onPrimary: brand.navy,
+  /** the brand color wherever it draws on a surface: text, icons, borders, active tab */
+  primaryStrong: '#0E795F',
+  primarySoft: '#E0F9F3',
+  onPrimarySoft: '#0D6A53',
 
   accent: '#B45309',
   accentSoft: '#FDF1E1',
@@ -36,38 +42,39 @@ const light = {
   info: '#1D4ED8',
   infoSoft: '#E6EDFD',
 
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
-  scrim: 'rgba(15, 23, 42, 0.55)',
-  shadow: '#0F172A',
+  border: '#E1E6EF',
+  borderStrong: '#C7D0DE',
+  scrim: 'rgba(11, 31, 77, 0.55)',
+  shadow: brand.navy,
 
   /** Card/chrome fills where native Liquid Glass isn't used. Solid: the page is one flat color. */
   glass: '#FFFFFF',
   glassStrong: '#FFFFFF',
-  glassBorder: 'rgba(15, 23, 42, 0.06)',
-  glassPressed: '#F8FAFC',
+  glassBorder: 'rgba(11, 31, 77, 0.06)',
+  glassPressed: '#F6F8FB',
   /** active "lens" behind the selected tab */
-  lens: 'rgba(15, 118, 110, 0.11)',
+  lens: 'rgba(34, 211, 166, 0.18)',
 };
 
 const dark: typeof light = {
-  background: '#0F1418', // soft charcoal instead of near-black: less glare against light text
-  surface: '#171E25',
-  surfaceMuted: '#1A222C',
-  surfaceInk: '#132029',
-  onInk: '#F8FAFC',
-  onInkMuted: '#CBD5E1',
+  background: '#061127', // navy-tinted, not black: the brand carries into dark mode
+  surface: '#0C1B38',
+  surfaceMuted: '#112344',
+  surfaceInk: '#102654',
+  onInk: '#FFFFFF',
+  onInkMuted: '#B4C0D6',
 
-  text: '#F1F5F9',
-  textMuted: '#CBD5E1',
-  textSubtle: '#94A3B8',
+  text: '#EEF2F8',
+  textMuted: '#B4C0D6',
+  textSubtle: '#8C9AB5',
 
-  primary: '#2DD4BF',
-  primaryBright: '#5EEAD4',
-  primaryPressed: '#5EEAD4',
-  onPrimary: '#042F2E',
-  primarySoft: '#0F2E2B',
-  onPrimarySoft: '#7BEADB',
+  primary: brand.mint,
+  primaryBright: '#6FE2C5',
+  primaryPressed: '#6FE2C5',
+  onPrimary: brand.navy,
+  primaryStrong: brand.mint,
+  primarySoft: '#0B343E',
+  onPrimarySoft: '#64E0C1',
 
   accent: '#FBBF24',
   accentSoft: '#2E2410',
@@ -81,16 +88,16 @@ const dark: typeof light = {
   info: '#93B4FD',
   infoSoft: '#16213D',
 
-  border: '#24303A',
-  borderStrong: '#344250',
+  border: '#1C2E50',
+  borderStrong: '#2C4066',
   scrim: 'rgba(0, 0, 0, 0.65)',
   shadow: '#000000',
 
-  glass: '#171E25',
-  glassStrong: '#171E25',
+  glass: '#0C1B38',
+  glassStrong: '#0C1B38',
   glassBorder: 'rgba(255, 255, 255, 0.07)',
-  glassPressed: '#1F2831',
-  lens: 'rgba(255, 255, 255, 0.14)',
+  glassPressed: '#13264A',
+  lens: 'rgba(34, 211, 166, 0.16)',
 };
 
 export const palettes = { light, dark };
@@ -108,10 +115,10 @@ export const iconStroke = 1.9;
 export const hitTarget = 48;
 
 export const fonts = {
-  regular: 'IBMPlexSansArabic_400Regular',
-  medium: 'IBMPlexSansArabic_500Medium',
-  semibold: 'IBMPlexSansArabic_600SemiBold',
-  bold: 'IBMPlexSansArabic_700Bold',
+  regular: 'Cairo_400Regular',
+  medium: 'Cairo_500Medium',
+  semibold: 'Cairo_600SemiBold',
+  bold: 'Cairo_700Bold',
 } as const;
 
 /** Arabic glyphs need generous line-height. Body never below 14. */
