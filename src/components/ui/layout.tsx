@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
+  TextInput,
   View,
   type FlatListProps,
   type StyleProp,
@@ -32,6 +33,7 @@ import { IconButton } from './button';
 import { Backdrop } from './glass';
 import { ChevronBack } from './icon';
 import { ScrollProvider } from './motion';
+import { useOpenSheets } from './sheet';
 import { Text } from './text';
 
 export const MAX_WIDTH = 640;
@@ -65,6 +67,7 @@ interface ScreenProps<T> {
   padded?: boolean;
   /** tabs render their own bottom bar; don't add the home-indicator inset twice */
   edgeBottom?: boolean;
+  /** page has text fields: the footer rides above the keyboard and the focused field scrolls into view */
   keyboard?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   /** compact title bar that fades in at the top once the page's own large title has scrolled away */
@@ -81,6 +84,9 @@ const TITLE_BAR_H = 52;
 
 /** Hide the pull spinner by now even if the refetch hasn't settled (offline refetches wait for the network). */
 const MAX_PULL_MS = 10_000;
+
+/** Kept visible around a focused field: its label above; helper / error and the show-password button below. */
+const FIELD_ROOM = { above: 36, below: 72 };
 
 /** Safe-area aware page. Content is width-capped and centred on tablets/web. */
 export function Screen<T>({
@@ -122,7 +128,30 @@ export function Screen<T>({
   });
   const bottomInset = edgeBottom ? insets.bottom : 0;
   const innerClass = `w-full max-w-160 self-center ${padded ? 'px-5' : ''}`;
-  const bottomRoom = footer ? footerH + space.lg : space.xxxl + Math.max(bottomInset, tabBar);
+  // With a keyboard the footer sits under the scroll area instead of floating over it, so it can't cover a field.
+  const floatingFooter = !!footer && !keyboard;
+  const bottomRoom = footer ? (floatingFooter ? footerH : 0) + space.lg : space.xxxl + Math.max(bottomInset, tabBar);
+
+  const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
+  const contentRef = useRef<ComponentRef<typeof View>>(null);
+  const viewportH = useRef(0);
+  // Runs when a field gets focus and again when the keyboard has shrunk the scroll area.
+  const revealFocusedField = () => {
+    requestAnimationFrame(() => {
+      const field = TextInput.State.currentlyFocusedInput();
+      const page = contentRef.current;
+      // a field inside a sheet lives in another window; the sheet handles its own keyboard
+      if (!field || !page || useOpenSheets.getState().count > 0) return;
+      field.measureLayout(page, (_x, y, _w, h) => {
+        const top = Math.max(0, y - FIELD_ROOM.above);
+        const lowest = y + h + FIELD_ROOM.below - viewportH.current;
+        const current = scrollY.get();
+        // when both don't fit, the field and its label win over what's below
+        const target = Math.min(top, Math.max(current, lowest));
+        if (Math.abs(target - current) > 1) scrollRef.current?.scrollTo({ y: target, animated: true });
+      });
+    });
+  };
 
   const scrollProps = {
     onScroll,
@@ -130,7 +159,8 @@ export function Screen<T>({
     keyboardShouldPersistTaps: 'handled' as const,
     // iOS: drag the keyboard away with the finger; Android has no interactive dismissal
     keyboardDismissMode: Platform.OS === 'ios' ? ('interactive' as const) : ('on-drag' as const),
-    automaticallyAdjustKeyboardInsets: Platform.OS === 'ios',
+    // `keyboard` pages already shrink above the keyboard; insets on top of that would count it twice
+    automaticallyAdjustKeyboardInsets: Platform.OS === 'ios' && !keyboard,
     refreshControl: onRefresh ? (
       <RefreshControl
         refreshing={pulling}
@@ -158,13 +188,13 @@ export function Screen<T>({
       ]}
     />
   ) : scroll ? (
-    <Animated.ScrollView {...scrollProps} contentContainerStyle={{ paddingBottom: bottomRoom }}>
-      <Box className={innerClass} style={contentStyle}>
+    <Animated.ScrollView ref={scrollRef} {...scrollProps} contentContainerStyle={{ paddingBottom: bottomRoom }}>
+      <Box ref={contentRef} collapsable={false} className={innerClass} style={contentStyle}>
         {children}
       </Box>
     </Animated.ScrollView>
   ) : (
-    <Box className={`flex-1 ${innerClass}`} style={[{ paddingBottom: footer ? footerH : 0 }, contentStyle]}>
+    <Box className={`flex-1 ${innerClass}`} style={[{ paddingBottom: floatingFooter ? footerH : 0 }, contentStyle]}>
       {children}
     </Box>
   );
@@ -173,7 +203,17 @@ export function Screen<T>({
     <Box className="flex-1">
       <Backdrop />
       {header ?? <View style={{ height: insets.top }} />}
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        onFocus={keyboard ? revealFocusedField : undefined}
+        onLayout={
+          keyboard
+            ? (e) => {
+                viewportH.current = e.nativeEvent.layout.height;
+                revealFocusedField();
+              }
+            : undefined
+        }>
         {body}
         {scroll && headerDivider && !scrollTitle && <HeaderDivider scrollY={scrollY} />}
       </View>
@@ -185,7 +225,7 @@ export function Screen<T>({
         <Box
           pointerEvents="box-none"
           onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}
-          className="absolute inset-x-0 bottom-0 bg-background px-5 pt-3"
+          className={`bg-background px-5 pt-3 ${floatingFooter ? 'absolute inset-x-0 bottom-0' : ''}`}
           style={{ paddingBottom: Math.max(bottomInset, space.lg) }}>
           <Box className="w-full max-w-160 gap-2 self-center">{footer}</Box>
         </Box>
