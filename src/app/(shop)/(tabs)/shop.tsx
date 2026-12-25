@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { CalendarClock, Camera, Gift, Image as ImageIcon, Scissors, Star, Store, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 
+import { LogoutCard } from '@/components/logout-card';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { ShopHeader } from '@/components/shop-header';
 import { Card, ListRow, Reveal, Screen, Stack, Text } from '@/components/ui';
@@ -114,6 +115,10 @@ export default function ShopHub() {
               />
             )}
           </Card>
+        </Reveal>
+
+        <Reveal index={1}>
+          <LogoutCard />
         </Reveal>
       </Stack>
 

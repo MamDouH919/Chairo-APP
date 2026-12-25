@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Box } from '@/components/gluestack/box';
 import { Pressable } from '@/components/gluestack/pressable';
 
+import { LogoutConfirm } from '@/components/logout-card';
 import { Avatar, Badge, Icon, ListRow, Sheet, Stack, Text } from '@/components/ui';
 import { ar } from '@/i18n/ar';
 import type { StaffMembership } from '@/lib/api/types';
@@ -71,6 +72,16 @@ export function AvatarMenuButton({ size = 44 }: { size?: number }) {
 
 /** Who am I, which shop, and the mode switch. Big rows, no typing. */
 export function ModeMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Sheet visible={visible} onClose={onClose}>
+      <ModeMenuBody onClose={onClose} />
+    </Sheet>
+  );
+}
+
+/** Lives inside the sheet so `confirmingLogout` resets each time the sheet unmounts. */
+function ModeMenuBody({ onClose }: { onClose: () => void }) {
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const user = useAuth((s) => s.user);
   const mode = useMode((s) => s.mode);
   const shopId = useMode((s) => s.shopId);
@@ -82,63 +93,64 @@ export function ModeMenu({ visible, onClose }: { visible: boolean; onClose: () =
     void fn();
   };
 
+  // Swapped in place: iOS can't reliably open a second modal while this one closes.
+  if (confirmingLogout) return <LogoutConfirm onCancel={() => setConfirmingLogout(false)} onDone={onClose} />;
+
   return (
-    <Sheet visible={visible} onClose={onClose}>
-      <Stack className="gap-4 self-stretch">
-        <Box className="flex-row items-center gap-3">
-          <Avatar name={user?.name ?? '?'} url={user?.avatarUrl} size={52} />
-          <Box className="flex-1">
-            <Text variant="heading" numberOfLines={1}>
-              {user?.name}
-            </Text>
-            <Text variant="label" tone="textMuted">
-              {user ? formatPhone(user.phone) : ''}
-            </Text>
-          </Box>
+    <Stack className="gap-4 self-stretch">
+      <Box className="flex-row items-center gap-3">
+        <Avatar name={user?.name ?? '?'} url={user?.avatarUrl} size={52} />
+        <Box className="flex-1">
+          <Text variant="heading" numberOfLines={1}>
+            {user?.name}
+          </Text>
+          <Text variant="label" tone="textMuted">
+            {user ? formatPhone(user.phone) : ''}
+          </Text>
         </Box>
+      </Box>
 
-        {inShop && shops.length > 1 && (
-          <Stack className="gap-2">
-            <Text variant="overline" tone="textSubtle">
-              {ar.staff.switchShop}
-            </Text>
-            {shops.map((m) => (
-              <ShopOption
-                key={m.shopId}
-                m={m}
-                selected={m.shopId === shopId}
-                onPress={() => run(() => openShop(m.shopId))}
-              />
-            ))}
-          </Stack>
-        )}
+      {inShop && shops.length > 1 && (
+        <Stack className="gap-2">
+          <Text variant="overline" tone="textSubtle">
+            {ar.staff.switchShop}
+          </Text>
+          {shops.map((m) => (
+            <ShopOption
+              key={m.shopId}
+              m={m}
+              selected={m.shopId === shopId}
+              onPress={() => run(() => openShop(m.shopId))}
+            />
+          ))}
+        </Stack>
+      )}
 
-        <Box className="overflow-hidden rounded-lg border border-border">
-          {inShop ? (
-            <ListRow
-              icon={UserRound}
-              title={ar.staff.customerMode}
-              subtitle={ar.staff.customerModeHint}
-              onPress={() => run(switchToCustomerMode)}
-            />
-          ) : (
-            <ListRow
-              icon={shops.length ? Store : Scissors}
-              title={shops.length ? ar.staff.shopMode : ar.staff.imBarber}
-              subtitle={shops.length ? ar.staff.shopModeHint : undefined}
-              onPress={() => run(switchToShopMode)}
-            />
-          )}
+      <Box className="overflow-hidden rounded-lg border border-border">
+        {inShop ? (
           <ListRow
-            icon={LogOut}
-            title={ar.account.logout}
-            danger
-            last
-            onPress={() => run(() => useAuth.getState().signOut())}
+            icon={UserRound}
+            title={ar.staff.customerMode}
+            subtitle={ar.staff.customerModeHint}
+            onPress={() => run(switchToCustomerMode)}
           />
-        </Box>
-      </Stack>
-    </Sheet>
+        ) : (
+          <ListRow
+            icon={shops.length ? Store : Scissors}
+            title={shops.length ? ar.staff.shopMode : ar.staff.imBarber}
+            subtitle={shops.length ? ar.staff.shopModeHint : undefined}
+            onPress={() => run(switchToShopMode)}
+          />
+        )}
+        <ListRow
+          icon={LogOut}
+          title={ar.account.logout}
+          danger
+          last
+          onPress={() => setConfirmingLogout(true)}
+        />
+      </Box>
+    </Stack>
   );
 }
 

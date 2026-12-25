@@ -5,7 +5,6 @@ import {
   CircleHelp,
   Gift,
   Languages,
-  LogOut,
   Mail,
   MessageCircle,
   Moon,
@@ -22,6 +21,7 @@ import { useState } from 'react';
 import { Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LogoutCard } from '@/components/logout-card';
 import { switchToShopMode } from '@/components/mode-menu';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { Avatar, Button, Card, ListRow, Reveal, Screen, Sheet, Stack, Text, TextField, toast } from '@/components/ui';
@@ -40,7 +40,6 @@ export default function Account() {
   const user = useAuth((s) => s.user);
   const [editing, setEditing] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const support = useAppConfig().data?.support;
   const fee = useBookingFee().data;
@@ -124,9 +123,7 @@ export default function Account() {
         </Reveal>
 
         <Reveal index={3}>
-          <Card padded={false} className="overflow-hidden">
-            <ListRow icon={LogOut} title={ar.account.logout} danger onPress={() => setConfirmLogout(true)} last />
-          </Card>
+          <LogoutCard />
         </Reveal>
 
         <Text variant="caption" tone="textSubtle" align="center">
@@ -144,16 +141,6 @@ export default function Account() {
       />
       <EditNameSheet visible={editing} onClose={() => setEditing(false)} />
       {support && <HelpSheet visible={helpOpen} support={support} onClose={() => setHelpOpen(false)} />}
-      <ConfirmSheet
-        visible={confirmLogout}
-        title={ar.account.logoutConfirm}
-        confirmLabel={ar.account.logout}
-        onClose={() => setConfirmLogout(false)}
-        onConfirm={() => {
-          setConfirmLogout(false);
-          void useAuth.getState().signOut();
-        }}
-      />
     </Screen>
   );
 }
@@ -244,34 +231,6 @@ function EditNameSheet({ visible, onClose }: { visible: boolean; onClose: () => 
           loading={save.isPending}
           onPress={() => save.mutate()}
         />
-      </Stack>
-    </Sheet>
-  );
-}
-
-function ConfirmSheet({
-  visible,
-  title,
-  confirmLabel,
-  onClose,
-  onConfirm,
-}: {
-  visible: boolean;
-  title: string;
-  confirmLabel: string;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <Sheet visible={visible} onClose={onClose}>
-      <Stack className="gap-4 self-stretch">
-        <Text variant="heading" align="center">
-          {title}
-        </Text>
-        <Stack className="gap-2">
-          <Button label={confirmLabel} variant="danger" onPress={onConfirm} />
-          <Button label={ar.common.cancel} variant="ghost" onPress={onClose} />
-        </Stack>
       </Stack>
     </Sheet>
   );
